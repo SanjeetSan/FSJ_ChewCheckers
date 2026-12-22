@@ -8285,7 +8285,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const pillCountPending = document.getElementById('triagePillCountPending');
         const pillCountLow = document.getElementById('triagePillCountLow');
         const pillCountClean = document.getElementById('triagePillCountClean');
-        if (pillCountAll) pillCountAll.textContent = attentionStudents.length;
+        if (pillCountAll) pillCountAll.textContent = triageData.length;
         if (pillCountPending) pillCountPending.textContent = pendingStudents.length;
         if (pillCountLow) pillCountLow.textContent = lowStudents.length;
         if (pillCountClean) pillCountClean.textContent = cleanStudents.length;
@@ -8315,7 +8315,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           currentTriageFilter = filter;
 
           let displayItems = [];
-          if (filter === 'all') displayItems = attentionStudents.length > 0 ? attentionStudents : triageData;
+          if (filter === 'all') displayItems = triageData;
           else if (filter === 'pending') displayItems = pendingStudents;
           else if (filter === 'low') displayItems = lowStudents;
           else if (filter === 'clean') displayItems = cleanStudents;
