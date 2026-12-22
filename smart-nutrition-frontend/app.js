@@ -6555,7 +6555,6 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
   window.recordTeacherQuickConsumption = async function(mealId, percentage) {
     try {
-      showToast(`Recording ${percentage}% eaten...`, "info");
       const res = await safeFetch('/api/meals/consumption-quick', {
         method: 'POST',
         headers: {
@@ -6565,18 +6564,28 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         body: JSON.stringify({ mealId: mealId, overallConsumptionPercentage: percentage })
       });
 
-      if (res.ok) {
-        showToast(`Recorded ${percentage}% Eaten! Student dashboard nutrition updated.`, "success");
+      if (res && res.ok) {
         state.teacherClassOverviewMeals = []; // Invalidate cached meals to force fresh fetch
         await loadTeacherTodayMealRoster();
         await loadTeacherReports();
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        showToast(`Failed to record consumption: ${errData.message || 'Error'}`, "error");
+        showToast(
+          percentage < 100
+            ? `Recorded ${percentage}% consumption manually. You can optionally upload a leftover photo for AI refinement.`
+            : `Recorded ${percentage}% Eaten! Student dashboard nutrition updated.`,
+          "success"
+        );
+        return { ok: true };
       }
-    } catch(e) {
+
+      const errData = res ? await res.json().catch(() => ({})) : {};
+      const errMsg = errData.message || `Server returned ${res ? res.status : 'no response'}`;
+      showToast(`Failed to record ${percentage}% consumption: ${errMsg}. Please retry.`, "error");
+      return { ok: false, message: errMsg };
+    } catch (e) {
       console.error(e);
-      showToast("Error recording consumption", "error");
+      const errMsg = e?.message || 'Network error';
+      showToast(`Failed to record consumption: ${errMsg}. Please retry.`, "error");
+      return { ok: false, message: errMsg };
     }
   };
 
@@ -6613,10 +6622,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       btn.onclick = async () => {
         const pct = parseInt(btn.getAttribute('data-pct'));
         closeModal();
-        // Allow manual verification for both full (100%) and partial (<100%) consumption without mandatory photo
-        await recordTeacherQuickConsumption(mealId, pct);
-        if (pct < 100) {
-          showToast(`Recorded ${pct}% consumption manually. You can optionally upload a leftover photo for AI refinement.`, "success");
+        // Single authoritative notification comes from recordTeacherQuickConsumption result
+        const result = await recordTeacherQuickConsumption(mealId, pct);
+        if (!result || !result.ok) {
+          console.warn('Partial consumption update did not succeed:', result?.message);
         }
       };
     });
@@ -8054,10 +8063,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const report = await res.json();
 
         const classTitleElem = document.getElementById('teacherReportsClassTitle');
-        if (classTitleElem) classTitleElem.textContent = (state.activeClass && state.activeClass.className) ? `${state.activeClass.className} Class` : "Grade 5 Class";
+        if (classTitleElem) classTitleElem.textContent = (state.activeClass && state.activeClass.className) ? `${state.activeClass.className} Class` : "Classroom";
 
         const teacherNameElem = document.getElementById('teacherReportsTeacherName');
-        if (teacherNameElem) teacherNameElem.textContent = (state.user && state.user.name) ? state.user.name : "Padmesh T";
+        if (teacherNameElem) teacherNameElem.textContent = (state.user && state.user.name) ? state.user.name : "Not assigned";
 
         function formatFriendlyDateRange(rawStr) {
           if (!rawStr) return 'Recent Period';
@@ -8551,10 +8560,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
             <!-- Macro Category Intake Spectrum (computed from real verified meals) -->
             ${(() => {
               const allItems = [];
-              const sourceMeals = (Array.isArray(state.teacherClassOverviewMeals) && state.teacherClassOverviewMeals.length > 0)
-                ? state.teacherClassOverviewMeals
-                : ((Array.isArray(state.teacherReportsMeals) && state.teacherReportsMeals.length > 0)
-                  ? state.teacherReportsMeals
+              const sourceMeals = (Array.isArray(state.teacherReportsMeals) && state.teacherReportsMeals.length > 0)
+                ? state.teacherReportsMeals
+                : ((Array.isArray(state.teacherClassOverviewMeals) && state.teacherClassOverviewMeals.length > 0)
+                  ? state.teacherClassOverviewMeals
                   : (Array.isArray(state.currentMeals) ? state.currentMeals : []));
               sourceMeals.forEach(m => {
                 const items = m.foodItems || m.meal_food_items || m.items || [];

@@ -1761,7 +1761,19 @@ export async function supabaseGetClassMeals(classCode) {
  */
 export async function supabaseGetTeacherClassReport(classCode, isWeekly) {
   try {
-    const classMeals = await supabaseGetClassMeals(classCode);
+    const now = new Date();
+    const endStr = now.toISOString().split('T')[0];
+    const start = new Date(now);
+    start.setDate(start.getDate() - (isWeekly ? 7 : 30));
+    const startStr = start.toISOString().split('T')[0];
+
+    const allClassMeals = await supabaseGetClassMeals(classCode);
+    // Filter strictly to the requested date range so Weekly and Monthly reports are accurate & independent
+    const classMeals = allClassMeals.filter(m => {
+      if (!m.mealDate) return false;
+      const dStr = String(m.mealDate).split('T')[0];
+      return dStr >= startStr && dStr <= endStr;
+    });
     const totalMeals = classMeals.length;
 
     let totalCal = 0, totalProt = 0, totalWaste = 0;
@@ -1795,19 +1807,14 @@ export async function supabaseGetTeacherClassReport(classCode, isWeekly) {
       .slice(0, 3)
       .map(e => e[0]);
 
-    const avgWaste = ratedCount > 0 ? Math.round(totalWaste / ratedCount) : 15;
-    const avgCal = totalMeals > 0 ? Math.round(totalCal / totalMeals) : 480;
-    const avgProt = totalMeals > 0 ? parseFloat((totalProt / totalMeals).toFixed(1)) : 16.5;
-
-    const now = new Date();
-    const endStr = now.toISOString().split('T')[0];
-    const start = new Date(now);
-    start.setDate(start.getDate() - (isWeekly ? 7 : 30));
-    const startStr = start.toISOString().split('T')[0];
+    const avgWaste = ratedCount > 0 ? Math.round(totalWaste / ratedCount) : 0;
+    const avgCal = totalMeals > 0 ? Math.round(totalCal / totalMeals) : 0;
+    const avgProt = totalMeals > 0 ? parseFloat((totalProt / totalMeals).toFixed(1)) : 0;
 
     return {
       classCode: classCode,
       timePeriod: `${startStr} to ${endStr}`,
+      mealsInRange: classMeals,
       totalMealsLogged: totalMeals,
       averageCalories: avgCal,
       averageProtein: avgProt,
