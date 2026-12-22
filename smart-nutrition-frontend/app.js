@@ -4333,10 +4333,24 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if ((path.includes('/lunchbox-presets') || path === '/api/parent/presets') && options.method === 'POST') {
         const presetData = typeof options.body === 'string' ? JSON.parse(options.body) : (options.body || {});
+        const parts = path.split('/');
+        const pathStudentId = parts[4];
+        if (!presetData.studentId && pathStudentId && !isNaN(pathStudentId)) {
+          presetData.studentId = Number(pathStudentId);
+        }
+        if (!presetData.studentId && state.selectedChild?.id) {
+          presetData.studentId = state.selectedChild.id;
+        }
+        if (!presetData.studentId) {
+          return new Response(JSON.stringify({ message: 'Please select a child profile first.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+        }
         const created = await supabaseSavePreset(presetData);
         return new Response(JSON.stringify(created), { status: 201, headers: { 'Content-Type': 'application/json' } });
       } else if (path.includes('/lunchbox-presets') || path.startsWith('/api/parent/presets/student/')) {
-        const studentId = path.split('/').filter(p => !isNaN(p) && p !== '').pop() || (state.selectedChild?.id || 34);
+        const studentId = path.split('/').filter(p => !isNaN(p) && p !== '').pop() || state.selectedChild?.id;
+        if (!studentId) {
+          return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
         const presets = await supabaseGetPresetsForStudent(studentId);
         return new Response(JSON.stringify(presets || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
@@ -7301,13 +7315,13 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       dateEl.textContent = formatDateDDMMYYYY(targetDate);
     }
 
-    // Calibrated lunch nutrient targets
+    // Calibrated lunch nutrient targets (single source of truth)
     const targets = (typeof calculateLunchTargets === 'function') ? calculateLunchTargets(s) : {};
-    const calTarget = s.lunchCalories || targets.lunchCalTarget || s.dailyCalories || 550;
-    const protTarget = s.lunchProtein || targets.lunchProteinTarget || s.dailyProtein || 20;
-    const carbsTarget = s.lunchCarbs || targets.lunchCarbsTarget || s.dailyCarbs || 75;
-    const fatTarget = s.lunchFat || targets.lunchFatTarget || s.dailyFat || 18;
-    const fiberTarget = s.lunchFiber || targets.lunchFibreTarget || s.dailyFiber || 8;
+    const calTarget = targets.lunchCalTarget || targets.dailyCal || 0;
+    const protTarget = targets.lunchProteinTarget || targets.dailyProtein || 0;
+    const carbsTarget = targets.lunchCarbsTarget || targets.dailyCarbs || 0;
+    const fatTarget = targets.lunchFatTarget || targets.dailyFat || 0;
+    const fiberTarget = targets.lunchFibreTarget || targets.dailyFibre || 0;
 
     const meal = (state.currentMeals || []).find(m => m.studentId === s.id && m.status !== 'MEAL_NOT_PACKED')
       || (state.teacherClassOverviewMeals || []).find(m => m.studentId === s.id && m.status !== 'MEAL_NOT_PACKED');
@@ -7344,20 +7358,20 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     if (meal.status === 'PRE_MEAL_UPLOADED' || meal.status === 'PENDING_LEFTOVER_ANALYSIS') {
       if (badgeEl) badgeEl.textContent = 'Meal Pending Review';
-      blockEl.innerHTML = `<div style="color:var(--color-pending); font-weight:600; font-size:0.85rem;"><i class="fa-solid fa-clock"></i> Meal review is pending or leftover photo is required. Deficits will be computed after consumption is recorded.</div>`;
+      blockEl.innerHTML = `<div style="color:var(--color-pending); font-weight:600; font-size:0.85rem;"><i class="fa-solid fa-clock"></i> Meal review is pending. Record consumption manually or optionally upload a leftover photo.</div>`;
       return;
     }
 
     // Food items & packed baseline
-    const items = meal.foodItems || [];
+    const items = meal.foodItems || meal.meal_food_items || [];
     let totalCalPacked = items.reduce((acc, i) => acc + (parseFloat(i.calories) || 0), 0);
     if (!totalCalPacked || totalCalPacked <= 0) {
-      totalCalPacked = meal.packedCalories || calTarget || 550;
+      totalCalPacked = meal.packedCalories || calTarget || 0;
     }
-    const totalProtPacked = items.reduce((acc, i) => acc + (parseFloat(i.proteinG || i.protein) || 0), 0) || protTarget || 20;
-    const totalCarbsPacked = items.reduce((acc, i) => acc + (parseFloat(i.carbsG || i.carbs) || 0), 0) || carbsTarget || 75;
-    const totalFatPacked = items.reduce((acc, i) => acc + (parseFloat(i.fatG || i.fat) || 0), 0) || fatTarget || 18;
-    const totalFiberPacked = items.reduce((acc, i) => acc + (parseFloat(i.fiberG || i.fiber) || 0), 0) || fiberTarget || 8;
+    const totalProtPacked = items.reduce((acc, i) => acc + (parseFloat(i.proteinG || i.protein || i.protein_g) || 0), 0);
+    const totalCarbsPacked = items.reduce((acc, i) => acc + (parseFloat(i.carbsG || i.carbs || i.carbs_g) || 0), 0);
+    const totalFatPacked = items.reduce((acc, i) => acc + (parseFloat(i.fatG || i.fat || i.fat_g) || 0), 0);
+    const totalFiberPacked = items.reduce((acc, i) => acc + (parseFloat(i.fiberG || i.fiber || i.fiber_g) || 0), 0);
 
     // Consumption percentage
     let pct = (meal.overallConsumptionPercentage !== null && meal.overallConsumptionPercentage !== undefined) ? Number(meal.overallConsumptionPercentage) : null;
@@ -8537,15 +8551,23 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
             <!-- Macro Category Intake Spectrum (computed from real verified meals) -->
             ${(() => {
               const allItems = [];
-              const sourceMeals = (typeof meals !== 'undefined' && Array.isArray(meals))
-                ? meals
-                : (state.teacherReportsMeals || state.teacherClassOverviewMeals || []);
+              const sourceMeals = (Array.isArray(state.teacherClassOverviewMeals) && state.teacherClassOverviewMeals.length > 0)
+                ? state.teacherClassOverviewMeals
+                : ((Array.isArray(state.teacherReportsMeals) && state.teacherReportsMeals.length > 0)
+                  ? state.teacherReportsMeals
+                  : (Array.isArray(state.currentMeals) ? state.currentMeals : []));
               sourceMeals.forEach(m => {
-                if (Array.isArray(m.foodItems)) {
-                  m.foodItems.forEach(fi => {
-                    const pct = parseFloat(fi.consumptionPercentage);
-                    if (!isNaN(pct) && fi.foodName) {
-                      allItems.push({ name: fi.foodName.toLowerCase(), pct });
+                const items = m.foodItems || m.meal_food_items || m.items || [];
+                const mealFallbackPct = (m.overallConsumptionPercentage !== null && m.overallConsumptionPercentage !== undefined)
+                  ? parseFloat(m.overallConsumptionPercentage)
+                  : (m.status === 'FULLY_CONSUMED' ? 100 : (m.status === 'PARTIALLY_CONSUMED' ? 50 : NaN));
+                if (Array.isArray(items)) {
+                  items.forEach(fi => {
+                    const name = (fi.foodName || fi.food_name || fi.name || '').trim().toLowerCase();
+                    let pct = parseFloat(fi.consumptionPercentage ?? fi.consumption_percentage);
+                    if (isNaN(pct)) pct = mealFallbackPct;
+                    if (!isNaN(pct) && name) {
+                      allItems.push({ name, pct });
                     }
                   });
                 }
@@ -8555,9 +8577,9 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
                 if (matched.length === 0) return null;
                 return Math.round(matched.reduce((s, i) => s + i.pct, 0) / matched.length);
               };
-              const staplesAvg = avgFor(/rice|roti|chapati|bread|sandwich|paratha|pulao|idli|dosa|pasta|noodle|wheat|oat|biryani/);
-              const proteinAvg = avgFor(/dal|paneer|egg|chicken|fish|bean|lentil|chickpea|sprout|tofu|milk|curd|yogurt|cheese|nut|peanut/);
-              const vegAvg = avgFor(/veg|broccoli|carrot|cucumber|spinach|salad|tomato|pea|cabbage|sabzi|greens|lettuce|fruit|apple|banana|berry/);
+              const staplesAvg = avgFor(/rice|roti|chapati|bread|sandwich|paratha|pulao|idli|dosa|pasta|noodle|wheat|oat|biryani|upma|poha/);
+              const proteinAvg = avgFor(/dal|paneer|egg|chicken|fish|bean|lentil|chickpea|sprout|tofu|milk|curd|yogurt|cheese|nut|peanut|sambar|rajma|chana/);
+              const vegAvg = avgFor(/veg|broccoli|carrot|cucumber|spinach|salad|tomato|pea|cabbage|sabzi|greens|lettuce|fruit|apple|banana|berry|mango|orange|grape|melon|pear|corn/);
               const renderRow = (label, val, opacity) => `
               <div class="radar-spectrum-row">
                 <div class="radar-spectrum-top">
@@ -9826,7 +9848,11 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       return;
     }
 
-    if (childSelectorBar) childSelectorBar.classList.remove('hidden');
+    if (childSelectorBar) {
+      // Hide redundant child switcher when parent has only 1 child to avoid duplicate child names
+      if (state.children.length > 1) childSelectorBar.classList.remove('hidden');
+      else childSelectorBar.classList.add('hidden');
+    }
     if (state1) state1.classList.add('hidden');
 
     populateChildSelectorDropdown();
@@ -10929,8 +10955,8 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     // --- AI NUTRITION INSIGHTS SECTION ---
     const targetObj = (typeof calculateLunchTargets === 'function' && child) ? calculateLunchTargets(child) : {};
-    const targetCal = targetObj.lunchCalTarget || targetObj.dailyCal || (child && child.lunchCalories) || 550;
-    const targetProt = targetObj.lunchProteinTarget || targetObj.dailyProtein || (child && child.lunchProtein) || 20;
+    const targetCal = targetObj.lunchCalTarget || targetObj.dailyCal || 0;
+    const targetProt = targetObj.lunchProteinTarget || targetObj.dailyProtein || 0;
     let totalConsumedCals = 0;
     let totalConsumedProts = 0;
     const foodItemIntakeMap = {};
@@ -10990,12 +11016,16 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     const elTrend = document.getElementById('nutrClearanceTrend');
     if (elTrend) {
-      elTrend.textContent = avgClearance >= 80 ? `${avgClearance}% Avg (Consistently cleans plate)` : (avgClearance >= 50 ? `${avgClearance}% Avg (Balanced appetite)` : `${avgClearance}% Avg (Portion support advised)`);
+      elTrend.textContent = sortedMeals.length >= 3
+        ? (avgClearance >= 80 ? `${avgClearance}% Avg (Consistently cleans plate)` : (avgClearance >= 50 ? `${avgClearance}% Avg (Balanced appetite)` : `${avgClearance}% Avg (Portion support advised)`))
+        : (sortedMeals.length > 0 ? `${avgClearance}% Avg (${sortedMeals.length} ${sortedMeals.length === 1 ? 'meal' : 'meals'} logged)` : 'Not enough data yet');
     }
 
     const elAdvice = document.getElementById('nutritionistRecommendations');
     if (elAdvice) {
-      if (avgClearance >= 80) {
+      if (sortedMeals.length < 3) {
+        elAdvice.textContent = `Log at least 3 meals to generate consistent eating insights (${sortedMeals.length} logged so far).`;
+      } else if (avgClearance >= 80) {
         elAdvice.textContent = `Great eating consistency! ${child ? child.name : 'Your child'} is meeting caloric and protein targets steadily.`;
       } else {
         elAdvice.textContent = `Good overall progress! Try adding a mild yogurt dip with vegetables to increase side dish clearance.`;
@@ -11598,9 +11628,13 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     });
     const avgProt = mealsWithProt > 0 ? Math.round(totalProtConsumed / mealsWithProt) : 0;
 
-    if (avgProt >= targetProt * 0.85) {
-      strengths.push(`Protein target consistently achieved (~${avgProt}g / ${targetProt}g)`);
-    } else if (avgProt > 0 && avgProt < targetProt * 0.75) {
+    if (avgProt >= targetProt * 0.85 && targetProt > 0) {
+      if (validMeals.length >= 3) {
+        strengths.push(`Protein target consistently achieved (~${avgProt}g / ${targetProt}g across ${validMeals.length} meals)`);
+      } else {
+        strengths.push(`Protein target met in logged ${validMeals.length === 1 ? 'meal' : `${validMeals.length} meals`} (~${avgProt}g / ${targetProt}g) — log 3+ meals to confirm trends`);
+      }
+    } else if (avgProt > 0 && targetProt > 0 && avgProt < targetProt * 0.75) {
       attentions.push(`Average protein (~${avgProt}g) is below the ${targetProt}g lunchtime target`);
     }
 
@@ -11640,20 +11674,20 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       const hasVeg = /veg|spinach|carrot|broccoli|peas|salad|beans|pulao|sabzi|curry|cucumber|tomato/i.test(allFoodText);
 
       if (hasFruit) {
-        strengths.push("Fresh fruit servings included regularly");
-      } else if (validMeals.length >= 2) {
+        strengths.push(validMeals.length >= 3 ? "Fresh fruit servings included regularly" : "Fresh fruit included in recent meal");
+      } else if (validMeals.length >= 3) {
         attentions.push("Consider adding one fresh fruit serving to lunchboxes");
       }
 
       if (hasHydration) {
-        strengths.push("Hydrating foods included in lunchboxes");
-      } else if (validMeals.length >= 2) {
+        strengths.push(validMeals.length >= 3 ? "Hydrating foods included regularly" : "Hydrating food included in recent meal");
+      } else if (validMeals.length >= 3) {
         attentions.push("Include water-rich sides like cucumber or watermelon");
       }
 
       if (hasVeg) {
-        strengths.push("Vegetables consistently packed in meals");
-      } else if (validMeals.length >= 2) {
+        strengths.push(validMeals.length >= 3 ? "Vegetables consistently packed in meals" : "Vegetables included in recent meal");
+      } else if (validMeals.length >= 3) {
         attentions.push("Vegetable intake could be increased");
       }
     }

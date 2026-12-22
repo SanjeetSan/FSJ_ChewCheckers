@@ -1481,7 +1481,7 @@ export async function supabaseGetStudentsByClassCode(classCode) {
 
     const { data: stus, error } = await supabase
       .from('students')
-      .select('id, name, student_code, roll_number, gender, date_of_birth, blood_group, parent_student(parent_id, user:users(id, name, email, mobile_number))')
+      .select('id, name, student_code, roll_number, gender, date_of_birth, blood_group, height_cm, weight_kg, daily_calories, daily_protein, daily_carbs, daily_fat, daily_fiber, lunch_calories, lunch_protein, lunch_carbs, lunch_fat, lunch_fiber, parent_student(parent_id, user:users(id, name, email, mobile_number))')
       .eq('class_id', cls.id)
       .eq('is_active', true);
 
@@ -1498,6 +1498,32 @@ export async function supabaseGetStudentsByClassCode(classCode) {
         gender: s.gender,
         dateOfBirth: s.date_of_birth,
         bloodGroup: s.blood_group,
+        heightCm: s.height_cm,
+        weightKg: s.weight_kg,
+        dailyCalories: s.daily_calories,
+        dailyProtein: s.daily_protein,
+        dailyCarbs: s.daily_carbs,
+        dailyFat: s.daily_fat,
+        dailyFiber: s.daily_fiber,
+        lunchCalories: s.lunch_calories,
+        lunchProtein: s.lunch_protein,
+        lunchCarbs: s.lunch_carbs,
+        lunchFat: s.lunch_fat,
+        lunchFiber: s.lunch_fiber,
+        dailyTarget: {
+          calories: s.daily_calories ?? null,
+          protein: s.daily_protein ?? null,
+          carbs: s.daily_carbs ?? null,
+          fat: s.daily_fat ?? null,
+          fiber: s.daily_fiber ?? null
+        },
+        lunchTarget: {
+          calories: s.lunch_calories ?? null,
+          protein: s.lunch_protein ?? null,
+          carbs: s.lunch_carbs ?? null,
+          fat: s.lunch_fat ?? null,
+          fiber: s.lunch_fiber ?? null
+        },
         parentId: ps.parent_id || null,
         parentName: u.name || (ps.parent_id ? `Parent of ${s.name}` : null),
         parentEmail: u.email || null,
