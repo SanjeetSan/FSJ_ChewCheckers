@@ -35,197 +35,233 @@
   <div id="authScreen">
     <!-- Floating Theme Toggle for Auth Screen -->
     <div class="auth-theme-toggle-wrap">
-      <button type="button" class="btn-auth-theme-toggle" id="btnAuthThemeToggle" title="Toggle Light / Dark Mode">
+      <button type="button" class="btn-auth-theme-toggle" id="btnAuthThemeToggle" title="Toggle Light / Dark Mode" aria-label="Toggle Light / Dark Mode">
         <i class="fa-solid fa-moon" id="authThemeIcon"></i>
       </button>
     </div>
 
     <div class="auth-card-split">
-      
-      <!-- LEFT PURPLE HERO PANEL (Purpose-driven & School Nutrition focused) -->
+
+      <!-- LEFT PURPLE HERO PANEL -->
       <div class="auth-hero-side">
-        <div>
-          <div class="auth-logo-brand">
-            <i class="fa-solid fa-box-archive" style="color:var(--primary);"></i> Chew<span>Checkers</span>
-          </div>
-          
-          <div class="hero-text-block" style="margin-top: 0.75rem;">
-            <h1 id="heroHeading">Welcome back to ChewCheckers.</h1>
-            <p id="heroSubheading">
-              Stay connected with your child's daily school nutrition and classroom lunch progress.
-            </p>
-          </div>
+        <div class="auth-hero-glow auth-hero-glow-1"></div>
+        <div class="auth-hero-glow auth-hero-glow-2"></div>
 
-          <div class="hero-feature-list" id="heroFeatureList">
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-camera"></i>
-              <span>View today's lunch results and clearance rates</span>
-            </div>
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-chart-line"></i>
-              <span>Check daily calorie and nutrient progress</span>
-            </div>
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-comments"></i>
-              <span>Review teacher feedback and classroom messages</span>
-            </div>
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-child-reaching"></i>
-              <span>Continue tracking your child's school nutrition</span>
-            </div>
-          </div>
+        <!-- Improved Brand Logo -->
+        <div class="auth-logo-brand">
+          <span class="auth-logo-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="3" y="6" width="18" height="14" rx="4" stroke="currentColor" stroke-width="2" />
+              <path d="M3 12H21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M12 12V20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M8.5 6C8.5 4.2 10 3 12 3C14 3 15.5 4.2 15.5 6" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round" />
+              <circle cx="7.5" cy="9" r="1.15" fill="#FCD34D" />
+              <circle cx="16.5" cy="9" r="1.15" fill="#6EE7B7" />
+            </svg>
+          </span>
+          <span class="auth-logo-text">Chew<span>Checkers</span></span>
         </div>
 
-        <!-- Role Overview Section (Role-focused summaries) -->
-        <div class="hero-role-summary-box" id="heroRoleSummaryBox">
-          <div class="hero-role-summary-pill">
-            <div class="hero-role-title"><i class="fa-solid fa-user-group"></i> For Parents</div>
-            <small>Child profiles, lunch tracking, and daily reports</small>
-          </div>
-          <div class="hero-role-summary-pill">
-            <div class="hero-role-title"><i class="fa-solid fa-chalkboard-user"></i> For Teachers</div>
-            <small>Classroom meal verification and nutrition insights</small>
-          </div>
+        <!-- Custom 3D Lunchbox Illustration -->
+        <div class="auth-hero-visual">
+          <img
+            src="/auth-lunchbox-3d.png"
+            alt="3D purple bento lunchbox filled with healthy fruits, vegetables, whole-grain sandwich, and boiled eggs"
+            class="auth-lunchbox-img"
+            loading="eager"
+          >
         </div>
 
-        <!-- Trust / Context Footnote -->
-        <div class="auth-trust-footnote">
-          <i class="fa-solid fa-shield-halved"></i> ChewCheckers is designed for school nutrition monitoring between parents and teachers.
+        <!-- Minimal Headline & Supporting Copy -->
+        <div class="hero-text-block">
+          <h1 id="heroHeading">Every bite counts.</h1>
+          <p id="heroSubheading">
+            AI-powered school lunch tracking that connects parents and teachers in real time.
+          </p>
+        </div>
+
+        <!-- Three Minimal Feature Highlights -->
+        <div class="hero-feature-list" id="heroFeatureList">
+          <div class="hero-feature-item">
+            <span class="hero-feature-dot dot-mint"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            <span>Instant AI lunchbox analysis</span>
+          </div>
+          <div class="hero-feature-item">
+            <span class="hero-feature-dot dot-amber"><i class="fa-solid fa-chart-simple"></i></span>
+            <span>Daily nutrition &amp; intake tracking</span>
+          </div>
+          <div class="hero-feature-item">
+            <span class="hero-feature-dot dot-cyan"><i class="fa-solid fa-comment-dots"></i></span>
+            <span>Direct parent–teacher sync</span>
+          </div>
         </div>
       </div>
 
-      <!-- RIGHT WHITE FORM PANEL -->
+      <!-- RIGHT FORM PANEL -->
       <div class="auth-form-side">
-        <!-- CENTER ALIGNED TABS -->
-        <div class="auth-tabs-toggle">
-          <button class="auth-tab-link active" id="authLoginTab" type="button">Log in</button>
-          <button class="auth-tab-link" id="authRegisterTab" type="button">Register account</button>
-        </div>
-
-        <div id="loginHeaderBlock">
-          <h2>Welcome back</h2>
-          <p>Log in to continue tracking your child's nutrition.</p>
-        </div>
-
-        <div id="registerHeaderBlock" class="hidden">
-          <h2>Create your account</h2>
-          <p>Join ChewCheckers to start monitoring school lunch nutrition.</p>
-        </div>
-
-        <!-- Role Selector Pills (Register Only) -->
-        <div class="role-picker-pills hidden" id="rolePickerBlock">
-          <button type="button" class="role-picker-btn active" data-role="PARENT" id="btnRoleParent">I'm a Parent</button>
-          <button type="button" class="role-picker-btn" data-role="TEACHER" id="btnRoleTeacher">I'm a Teacher</button>
-        </div>
-
-        <!-- Dynamic Role Explanation Callout (Register Only) -->
-        <div class="role-explanation-callout hidden" id="roleExplanationBlock">
-          <i class="fa-solid fa-circle-info"></i>
-          <span id="roleExplanationText">Create child profiles, connect to classrooms using class codes, and monitor lunch nutrition.</span>
-        </div>
-
-        <form id="authForm" autocomplete="off">
-          <!-- Full Name (Register only) -->
-          <div class="form-group hidden" id="nameGroup">
-            <label class="form-label" for="authName">Full name</label>
-            <input type="text" id="authName" class="form-input" placeholder="Enter your full name" autocomplete="off">
+        <div class="auth-form-inner">
+          <div id="loginHeaderBlock" class="auth-heading-block">
+            <h2>Welcome back</h2>
+            <p>Sign in to continue to your ChewCheckers account.</p>
           </div>
 
-          <!-- Email Address -->
-          <div class="form-group">
-            <label class="form-label" for="authEmail">Email address</label>
-            <input type="email" id="authEmail" class="form-input" placeholder="e.g. name@gmail.com, student@kce.ac.in, or school.edu" autocomplete="off" required>
-            <span style="font-size:0.74rem; color:var(--text-muted); margin-top:4px; display:flex; align-items:center; gap:0.35rem;">
-              <i class="fa-solid fa-shield-halved" style="color:var(--primary);"></i> Valid email required (Official @gmail.com, standard domains, or academic .ac.in / .edu domains)
-            </span>
+          <div id="registerHeaderBlock" class="auth-heading-block hidden">
+            <h2>Create your account</h2>
+            <p>Choose your role and get started in seconds.</p>
           </div>
 
-          <!-- Password with Eye Toggle -->
-          <div class="form-group">
-            <label class="form-label" for="authPassword">Password</label>
-            <div class="password-input-wrap">
-              <input type="password" id="authPassword" class="form-input" placeholder="Enter your password" autocomplete="new-password" required>
-              <button type="button" class="btn-toggle-pwd" id="btnToggleAuthPwd" title="Show/Hide Password">
-                <i class="fa-solid fa-eye" id="eyeIconPwd"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Login Helper Row (Remember Me & Forgot Password - Login Only) -->
-          <div class="auth-helper-row" id="loginHelperRow">
-            <label class="auth-remember-label">
-              <input type="checkbox" id="authRememberMe">
-              <span>Remember me</span>
-            </label>
-            <button type="button" class="btn-forgot-pwd-link" id="btnForgotPassword">Forgot password?</button>
-          </div>
-
-          <button type="submit" class="btn-submit-primary" id="btnSubmitAuth">
-            Log in
-          </button>
-        </form>
-
-        <!-- OTP VERIFICATION BLOCK (Registration Security) -->
-        <div id="authOtpBlock" class="hidden" style="margin-top:0.75rem;">
-          <div class="auth-otp-card">
-            <div class="auth-otp-icon-circle">
-              <i class="fa-solid fa-shield-halved"></i>
-            </div>
-            <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin:0.25rem 0 0.2rem 0;">Verify Your Email</h3>
-            <div id="otpGreetingBadge" style="display:inline-flex; align-items:center; gap:0.4rem; background:rgba(99,102,241,0.1); color:var(--primary); font-size:0.82rem; font-weight:700; padding:0.28rem 0.85rem; border-radius:999px; margin-bottom:0.45rem;">
-              <i class="fa-solid fa-hand-wave"></i> Welcome, <span id="otpGreetingRoleText">Parent</span> <span id="otpGreetingNameText"></span>!
-            </div>
-            <p style="font-size:0.8rem; color:var(--text-muted); line-height:1.45; margin:0 0 0.5rem 0;">
-              Enter the 6-digit verification code sent to
-              <span class="otp-recipient-pill">
-                <strong id="otpTargetEmailText">user@kce.ac.in</strong>
-                <button type="button" class="btn-edit-target-email" id="btnEditTargetEmail" title="Change email">
-                  <i class="fa-solid fa-pen-to-square"></i>
-                </button>
+          <!-- Selectable Role Cards (Register Only) -->
+          <div class="role-card-grid hidden" id="rolePickerBlock" role="radiogroup" aria-label="Select your role">
+            <button type="button" class="role-select-card active" data-role="PARENT" id="btnRoleParent" aria-pressed="true">
+              <span class="role-card-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+              <span class="role-card-icon role-icon-parent" aria-hidden="true">
+                <i class="fa-solid fa-house-user"></i>
               </span>
-            </p>
-
-            <!-- Prominent Spam Folder Notice -->
-            <div style="background-color: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; border-radius: 8px; padding: 8px 12px; margin: 8px 0 12px 0; font-size: 0.76rem; line-height: 1.45; text-align: left; display: flex; align-items: flex-start; gap: 8px;">
-              <i class="fa-solid fa-triangle-exclamation" style="color: #D97706; margin-top: 2px; font-size: 0.9rem;"></i>
-              <span><strong>Important:</strong> Automated emails often land in your <strong>Spam or Junk folder</strong>. Please check your spam folder first before clicking Resend Code.</span>
-            </div>
-
-            <!-- 6 Individual Digit Inputs -->
-            <div class="otp-boxes-grid" id="otpBoxesGrid">
-              <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="0" autocomplete="off" autofocus>
-              <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="1" autocomplete="off">
-              <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="2" autocomplete="off">
-              <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="3" autocomplete="off">
-              <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="4" autocomplete="off">
-              <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="5" autocomplete="off">
-            </div>
-
-
-            <!-- Submit Button -->
-            <button type="button" class="btn-submit-primary" id="btnVerifyAndRegister" style="margin-top:0.65rem; width:100%;">
-              <i class="fa-solid fa-shield-check"></i> Verify &amp; Complete Registration
+              <span class="role-card-content">
+                <span class="role-card-title">Parent</span>
+                <span class="role-card-desc">Track child meals</span>
+              </span>
             </button>
+            <button type="button" class="role-select-card" data-role="TEACHER" id="btnRoleTeacher" aria-pressed="false">
+              <span class="role-card-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+              <span class="role-card-icon role-icon-teacher" aria-hidden="true">
+                <i class="fa-solid fa-chalkboard-user"></i>
+              </span>
+              <span class="role-card-content">
+                <span class="role-card-title">Teacher</span>
+                <span class="role-card-desc">Manage class meals</span>
+              </span>
+            </button>
+          </div>
 
-            <!-- Footer Actions -->
-            <div class="otp-footer-actions">
-              <button type="button" id="btnResendOtp" class="btn-otp-action-link">
-                <i class="fa-solid fa-rotate-right"></i> Resend Code (<span id="otpCountdownText">30s</span>)
-              </button>
-              <button type="button" id="btnCancelOtp" class="btn-otp-action-link text-muted">
-                <i class="fa-solid fa-arrow-left"></i> Change Details
-              </button>
+          <form id="authForm" autocomplete="off" novalidate>
+            <!-- Full Name (Register only) -->
+            <div class="form-group hidden" id="nameGroup">
+              <label class="form-label" for="authName">Full name</label>
+              <div class="auth-input-wrap">
+                <i class="fa-regular fa-user auth-input-icon" aria-hidden="true"></i>
+                <input type="text" id="authName" class="form-input auth-has-icon" placeholder="Enter your full name" autocomplete="name">
+              </div>
+              <span class="auth-field-error hidden" id="authNameError"></span>
             </div>
 
-            <div style="margin-top:0.85rem; padding-top:0.65rem; border-top:1px solid var(--border-subtle); font-size:0.725rem; color:var(--text-muted); text-align:center;">
-              <i class="fa-solid fa-headset" style="color:var(--accent-teal); margin-right:0.25rem;"></i> Helpdesk: <a href="mailto:chewcheckers.helpdesk@gmail.com" style="color:var(--primary); font-weight:600;">chewcheckers.helpdesk@gmail.com</a>
+            <!-- Email Address -->
+            <div class="form-group">
+              <label class="form-label" for="authEmail">Email address</label>
+              <div class="auth-input-wrap">
+                <i class="fa-regular fa-envelope auth-input-icon" aria-hidden="true"></i>
+                <input type="email" id="authEmail" class="form-input auth-has-icon" placeholder="Enter your email" autocomplete="email" required>
+              </div>
+              <span class="auth-field-error hidden" id="authEmailError"></span>
+            </div>
+
+            <!-- Password with Eye Toggle -->
+            <div class="form-group">
+              <label class="form-label" for="authPassword">Password</label>
+              <div class="password-input-wrap auth-input-wrap">
+                <i class="fa-solid fa-lock auth-input-icon" aria-hidden="true"></i>
+                <input type="password" id="authPassword" class="form-input auth-has-icon auth-has-toggle" placeholder="Enter your password" autocomplete="current-password" required>
+                <button type="button" class="btn-toggle-pwd" id="btnToggleAuthPwd" title="Show/Hide Password" aria-label="Show or hide password">
+                  <i class="fa-solid fa-eye" id="eyeIconPwd"></i>
+                </button>
+              </div>
+              <span class="auth-field-error hidden" id="authPasswordError"></span>
+
+              <!-- Real-time Password Strength Indicator (Register Only) -->
+              <div class="pwd-strength-wrap hidden" id="pwdStrengthWrap" aria-live="polite">
+                <div class="pwd-strength-bars" id="pwdStrengthBars">
+                  <span class="pwd-strength-seg"></span>
+                  <span class="pwd-strength-seg"></span>
+                  <span class="pwd-strength-seg"></span>
+                  <span class="pwd-strength-seg"></span>
+                </div>
+                <div class="pwd-strength-meta">
+                  <span id="pwdStrengthLabel">Use 8+ characters</span>
+                  <span id="pwdStrengthHint" class="pwd-strength-hint"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Login Helper Row (Remember Me & Forgot Password - Login Only) -->
+            <div class="auth-helper-row" id="loginHelperRow">
+              <label class="auth-remember-label">
+                <input type="checkbox" id="authRememberMe">
+                <span>Remember me</span>
+              </label>
+              <button type="button" class="btn-forgot-pwd-link" id="btnForgotPassword">Forgot password?</button>
+            </div>
+
+            <button type="submit" class="btn-submit-primary auth-submit-btn" id="btnSubmitAuth">
+              Log in
+            </button>
+          </form>
+
+          <!-- Mode Switch Links (Below Button) -->
+          <div class="auth-switch-row" id="authSwitchToRegister">
+            <span>Don't have an account?</span>
+            <button type="button" class="auth-switch-link" id="linkToRegister">Sign up</button>
+          </div>
+          <div class="auth-switch-row hidden" id="authSwitchToLogin">
+            <span>Already have an account?</span>
+            <button type="button" class="auth-switch-link" id="linkToLogin">Sign in</button>
+          </div>
+
+          <!-- OTP VERIFICATION BLOCK (Registration Security) -->
+          <div id="authOtpBlock" class="hidden">
+            <div class="auth-otp-card">
+              <div class="auth-otp-icon-circle">
+                <i class="fa-solid fa-shield-halved"></i>
+              </div>
+              <h3 class="auth-otp-title">Verify Your Email</h3>
+              <div id="otpGreetingBadge" class="auth-otp-greeting">
+                <i class="fa-solid fa-hand-wave"></i> Welcome, <span id="otpGreetingRoleText">Parent</span> <span id="otpGreetingNameText"></span>!
+              </div>
+              <p class="auth-otp-subtitle">
+                Enter the 6-digit verification code sent to
+                <span class="otp-recipient-pill">
+                  <strong id="otpTargetEmailText">user@kce.ac.in</strong>
+                  <button type="button" class="btn-edit-target-email" id="btnEditTargetEmail" title="Change email">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </button>
+                </span>
+              </p>
+
+              <!-- Spam Folder Notice -->
+              <div class="auth-otp-notice">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span><strong>Important:</strong> Automated emails often land in your <strong>Spam or Junk folder</strong>. Please check there first before clicking Resend Code.</span>
+              </div>
+
+              <!-- 6 Individual Digit Inputs -->
+              <div class="otp-boxes-grid" id="otpBoxesGrid">
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="0" autocomplete="off" autofocus>
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="1" autocomplete="off">
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="2" autocomplete="off">
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="3" autocomplete="off">
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="4" autocomplete="off">
+                <input type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" class="otp-digit-cell" data-idx="5" autocomplete="off">
+              </div>
+
+              <!-- Submit Button -->
+              <button type="button" class="btn-submit-primary auth-submit-btn" id="btnVerifyAndRegister" style="margin-top:0.65rem; width:100%;">
+                <i class="fa-solid fa-shield-check"></i> Verify &amp; Complete Registration
+              </button>
+
+              <!-- Footer Actions -->
+              <div class="otp-footer-actions">
+                <button type="button" id="btnResendOtp" class="btn-otp-action-link">
+                  <i class="fa-solid fa-rotate-right"></i> Resend Code (<span id="otpCountdownText">30s</span>)
+                </button>
+                <button type="button" id="btnCancelOtp" class="btn-otp-action-link text-muted">
+                  <i class="fa-solid fa-arrow-left"></i> Change Details
+                </button>
+              </div>
+
+              <div class="auth-otp-help">
+                <i class="fa-solid fa-headset"></i> Helpdesk: <a href="mailto:chewcheckers.helpdesk@gmail.com">chewcheckers.helpdesk@gmail.com</a>
+              </div>
             </div>
           </div>
-        </div>
-
-        <!-- Context Tag Under Form -->
-        <div class="auth-footer-tag">
-          <span>School Nutrition &amp; Wellness Platform</span>
         </div>
       </div>
 
@@ -2249,17 +2285,17 @@
                   <div class="settings-grid-2col">
                     <div class="form-group">
                       <label class="form-label" for="profileFullName">Full Legal Name <span style="color:var(--accent-rose);">*</span></label>
-                      <input type="text" id="profileFullName" class="form-input" placeholder="e.g. Sanjeet Kumar" required>
+                      <input type="text" id="profileFullName" class="form-input" placeholder="Enter full name" required>
                     </div>
                     <div class="form-group">
                       <label class="form-label" for="profileMobile">Mobile Contact Number</label>
-                      <input type="text" id="profileMobile" class="form-input" placeholder="e.g. +91 98765 43210">
+                      <input type="text" id="profileMobile" class="form-input" placeholder="Enter mobile number">
                     </div>
                   </div>
 
                   <div class="form-group">
                     <label class="form-label" for="profileEmail">Email Address <span style="color:var(--accent-rose);">*</span></label>
-                    <input type="email" id="profileEmail" class="form-input" placeholder="e.g. user@example.com" required>
+                    <input type="email" id="profileEmail" class="form-input" placeholder="Enter email address" required>
                   </div>
 
                   <div class="form-group">
@@ -2665,12 +2701,12 @@
 
         <div class="form-group">
           <label class="form-label" for="inputUserName">Full Name</label>
-          <input type="text" id="inputUserName" class="form-input" placeholder="e.g. Full Name" required>
+          <input type="text" id="inputUserName" class="form-input" placeholder="Enter full name" required>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="inputUserEmail">Email Address</label>
-          <input type="email" id="inputUserEmail" class="form-input" placeholder="e.g. user@school.edu or name@gmail.com" required>
+          <input type="email" id="inputUserEmail" class="form-input" placeholder="Enter email address" required>
         </div>
 
         <div class="form-group">

@@ -1075,93 +1075,122 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    if (authLoginTab && authRegisterTab) {
-      authLoginTab.addEventListener('click', () => {
-        isRegisterMode = false;
-        authLoginTab.classList.add('active');
-        authRegisterTab.classList.remove('active');
+    // Mode switching helper (replaces top Login/Register tabs)
+    const linkToRegister = document.getElementById('linkToRegister');
+    const linkToLogin = document.getElementById('linkToLogin');
+    const authSwitchToRegister = document.getElementById('authSwitchToRegister');
+    const authSwitchToLogin = document.getElementById('authSwitchToLogin');
+    const pwdStrengthWrap = document.getElementById('pwdStrengthWrap');
+    const pwdStrengthLabel = document.getElementById('pwdStrengthLabel');
+    const pwdStrengthHint = document.getElementById('pwdStrengthHint');
+    const authNameError = document.getElementById('authNameError');
+    const authEmailError = document.getElementById('authEmailError');
+    const authPasswordError = document.getElementById('authPasswordError');
 
-        if (heroHeading) heroHeading.textContent = "Welcome back to ChewCheckers.";
-        if (heroSubheading) heroSubheading.textContent = "Stay connected with your child's daily school nutrition and classroom lunch progress.";
-        
-        if (heroFeatureList) {
-          heroFeatureList.innerHTML = `
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-camera"></i>
-              <span>View today's lunch results and clearance rates</span>
-            </div>
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-chart-line"></i>
-              <span>Check daily calorie and nutrient progress</span>
-            </div>
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-comments"></i>
-              <span>Review teacher feedback and classroom messages</span>
-            </div>
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-child-reaching"></i>
-              <span>Continue tracking your child's school nutrition</span>
-            </div>
-          `;
-        }
+    const clearFieldError = (inputEl, errorEl) => {
+      if (inputEl) inputEl.classList.remove('is-invalid');
+      if (errorEl) {
+        errorEl.textContent = '';
+        errorEl.classList.add('hidden');
+      }
+    };
 
-        if (loginHeaderBlock) loginHeaderBlock.classList.remove('hidden');
-        if (registerHeaderBlock) registerHeaderBlock.classList.add('hidden');
+    const showFieldError = (inputEl, errorEl, msg) => {
+      if (inputEl) inputEl.classList.add('is-invalid');
+      if (errorEl) {
+        errorEl.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <span>${msg}</span>`;
+        errorEl.classList.remove('hidden');
+      }
+    };
 
-        const authOtpBlock = document.getElementById('authOtpBlock');
-        if (authOtpBlock) authOtpBlock.classList.add('hidden');
-        if (authForm) authForm.classList.remove('hidden');
+    const clearAllAuthErrors = () => {
+      clearFieldError(authNameInput, authNameError);
+      clearFieldError(authEmailInput, authEmailError);
+      clearFieldError(authPasswordInput, authPasswordError);
+    };
 
-        if (nameGroup) nameGroup.classList.add('hidden');
-        if (rolePickerBlock) rolePickerBlock.classList.add('hidden');
-        if (roleExplanationBlock) roleExplanationBlock.classList.add('hidden');
-        if (loginHelperRow) loginHelperRow.classList.remove('hidden');
-        if (btnSubmitAuth) btnSubmitAuth.textContent = "Log in";
-      });
+    const evaluatePasswordStrength = (pwd) => {
+      if (!pwdStrengthWrap) return;
+      if (!isRegisterMode) {
+        pwdStrengthWrap.classList.add('hidden');
+        return;
+      }
+      pwdStrengthWrap.classList.remove('hidden');
+      if (!pwd) {
+        pwdStrengthWrap.removeAttribute('data-strength');
+        if (pwdStrengthLabel) pwdStrengthLabel.textContent = 'Use 8+ characters';
+        if (pwdStrengthHint) pwdStrengthHint.textContent = '';
+        return;
+      }
+      let score = 0;
+      if (pwd.length >= 8) score++;
+      if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) score++;
+      if (/\d/.test(pwd)) score++;
+      if (/[^A-Za-z0-9]/.test(pwd)) score++;
+      if (score === 0) score = 1;
 
-      authRegisterTab.addEventListener('click', () => {
-        isRegisterMode = true;
-        authRegisterTab.classList.add('active');
-        authLoginTab.classList.remove('active');
+      const meta = {
+        1: { label: 'Weak', hint: pwd.length < 8 ? 'Need 8+ chars' : 'Add numbers/caps' },
+        2: { label: 'Fair', hint: 'Add uppercase & symbol' },
+        3: { label: 'Good', hint: 'Almost there' },
+        4: { label: 'Strong', hint: 'Great password' }
+      }[score];
 
-        const authOtpBlock = document.getElementById('authOtpBlock');
-        if (authOtpBlock) authOtpBlock.classList.add('hidden');
-        if (authForm) authForm.classList.remove('hidden');
+      pwdStrengthWrap.setAttribute('data-strength', String(score));
+      if (pwdStrengthLabel) pwdStrengthLabel.textContent = meta.label;
+      if (pwdStrengthHint) pwdStrengthHint.textContent = meta.hint;
+    };
 
-        if (heroHeading) heroHeading.textContent = "Connect home lunch with classroom care.";
-        if (heroSubheading) heroSubheading.textContent = "A transparent school nutrition monitoring system connecting parents and teachers.";
-        
-        if (heroFeatureList) {
-          heroFeatureList.innerHTML = `
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-camera"></i>
-              <span>Parents upload lunchbox photos before school</span>
-            </div>
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-chalkboard-user"></i>
-              <span>Teachers verify what was actually eaten at lunch</span>
-            </div>
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-bolt"></i>
-              <span>Nutrition intake and leftovers are tracked automatically</span>
-            </div>
-            <div class="hero-feature-item">
-              <i class="fa-solid fa-chart-pie"></i>
-              <span>Parents receive daily nutrition insights and reports</span>
-            </div>
-          `;
-        }
+    const switchAuthMode = (register) => {
+      isRegisterMode = register;
+      clearAllAuthErrors();
 
+      const authOtpBlock = document.getElementById('authOtpBlock');
+      if (authOtpBlock) authOtpBlock.classList.add('hidden');
+      if (authForm) authForm.classList.remove('hidden');
+
+      if (register) {
         if (loginHeaderBlock) loginHeaderBlock.classList.add('hidden');
         if (registerHeaderBlock) registerHeaderBlock.classList.remove('hidden');
-
         if (nameGroup) nameGroup.classList.remove('hidden');
         if (rolePickerBlock) rolePickerBlock.classList.remove('hidden');
-        if (roleExplanationBlock) roleExplanationBlock.classList.remove('hidden');
         if (loginHelperRow) loginHelperRow.classList.add('hidden');
-        
-        updateRoleExplanation(state.selectedRegisterRole);
-        if (btnSubmitAuth) btnSubmitAuth.textContent = "Register as " + (state.selectedRegisterRole === 'PARENT' ? 'Parent' : 'Teacher');
+        if (authSwitchToRegister) authSwitchToRegister.classList.add('hidden');
+        if (authSwitchToLogin) authSwitchToLogin.classList.remove('hidden');
+        if (authPasswordInput) authPasswordInput.setAttribute('autocomplete', 'new-password');
+        if (btnSubmitAuth) btnSubmitAuth.textContent = "Create " + (state.selectedRegisterRole === 'TEACHER' ? 'Teacher' : 'Parent') + " Account";
+        evaluatePasswordStrength(authPasswordInput ? authPasswordInput.value : '');
+      } else {
+        if (loginHeaderBlock) loginHeaderBlock.classList.remove('hidden');
+        if (registerHeaderBlock) registerHeaderBlock.classList.add('hidden');
+        if (nameGroup) nameGroup.classList.add('hidden');
+        if (rolePickerBlock) rolePickerBlock.classList.add('hidden');
+        if (loginHelperRow) loginHelperRow.classList.remove('hidden');
+        if (authSwitchToRegister) authSwitchToRegister.classList.remove('hidden');
+        if (authSwitchToLogin) authSwitchToLogin.classList.add('hidden');
+        if (pwdStrengthWrap) pwdStrengthWrap.classList.add('hidden');
+        if (authPasswordInput) authPasswordInput.setAttribute('autocomplete', 'current-password');
+        if (btnSubmitAuth) btnSubmitAuth.textContent = "Log in";
+      }
+    };
+
+    if (linkToRegister) linkToRegister.addEventListener('click', () => switchAuthMode(true));
+    if (linkToLogin) linkToLogin.addEventListener('click', () => switchAuthMode(false));
+
+    if (authNameInput) authNameInput.addEventListener('input', () => clearFieldError(authNameInput, authNameError));
+    if (authEmailInput) {
+      authEmailInput.addEventListener('input', () => clearFieldError(authEmailInput, authEmailError));
+      authEmailInput.addEventListener('blur', () => {
+        const val = authEmailInput.value.trim().toLowerCase();
+        if (val && !isValidEmailDomain(val)) {
+          showFieldError(authEmailInput, authEmailError, "Please enter a valid email address.");
+        }
+      });
+    }
+    if (authPasswordInput) {
+      authPasswordInput.addEventListener('input', () => {
+        clearFieldError(authPasswordInput, authPasswordError);
+        evaluatePasswordStrength(authPasswordInput.value);
       });
     }
 
@@ -1169,17 +1198,19 @@ document.addEventListener('DOMContentLoaded', () => {
       btnRoleParent.addEventListener('click', () => {
         state.selectedRegisterRole = 'PARENT';
         btnRoleParent.classList.add('active');
+        btnRoleParent.setAttribute('aria-pressed', 'true');
         btnRoleTeacher.classList.remove('active');
-        updateRoleExplanation('PARENT');
-        if (btnSubmitAuth) btnSubmitAuth.textContent = "Register as Parent";
+        btnRoleTeacher.setAttribute('aria-pressed', 'false');
+        if (btnSubmitAuth && isRegisterMode) btnSubmitAuth.textContent = "Create Parent Account";
       });
 
       btnRoleTeacher.addEventListener('click', () => {
         state.selectedRegisterRole = 'TEACHER';
         btnRoleTeacher.classList.add('active');
+        btnRoleTeacher.setAttribute('aria-pressed', 'true');
         btnRoleParent.classList.remove('active');
-        updateRoleExplanation('TEACHER');
-        if (btnSubmitAuth) btnSubmitAuth.textContent = "Register as Teacher";
+        btnRoleParent.setAttribute('aria-pressed', 'false');
+        if (btnSubmitAuth && isRegisterMode) btnSubmitAuth.textContent = "Create Teacher Account";
       });
     }
 
@@ -1367,23 +1398,46 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('authOtpBlock')?.classList.add('hidden');
         document.getElementById('authForm')?.classList.remove('hidden');
         document.getElementById('rolePickerBlock')?.classList.remove('hidden');
-        document.getElementById('roleExplanationBlock')?.classList.remove('hidden');
         document.getElementById('registerHeaderBlock')?.classList.remove('hidden');
+        if (authSwitchToLogin) authSwitchToLogin.classList.remove('hidden');
       });
     }
 
     if (authForm) {
       authForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearAllAuthErrors();
         const email = authEmailInput.value.trim().toLowerCase();
         const password = authPasswordInput.value.trim();
         const submitBtn = authForm.querySelector('button[type="submit"]');
 
-        // 1. STRICT EMAIL DOMAIN VALIDATION RULE
-        if (!isValidEmailDomain(email)) {
-          showToast("Please enter a valid email address (e.g. name@gmail.com, @... .com, or institutional .ac.in / .edu domain).", "error");
-          return;
+        let hasError = false;
+        if (isRegisterMode) {
+          const name = authNameInput ? authNameInput.value.trim() : '';
+          if (!name) {
+            showFieldError(authNameInput, authNameError, "Please enter your full name.");
+            hasError = true;
+          }
         }
+
+        // 1. STRICT EMAIL DOMAIN VALIDATION RULE
+        if (!email) {
+          showFieldError(authEmailInput, authEmailError, "Please enter your email address.");
+          hasError = true;
+        } else if (!isValidEmailDomain(email)) {
+          showFieldError(authEmailInput, authEmailError, "Please enter a valid email address (e.g. name@gmail.com, .edu, or .ac.in).");
+          hasError = true;
+        }
+
+        if (!password) {
+          showFieldError(authPasswordInput, authPasswordError, "Please enter your password.");
+          hasError = true;
+        } else if (isRegisterMode && password.length < 8) {
+          showFieldError(authPasswordInput, authPasswordError, "Password must be at least 8 characters.");
+          hasError = true;
+        }
+
+        if (hasError) return;
 
         if (isRegisterMode) {
           const name = authNameInput ? authNameInput.value.trim() : '';
@@ -1476,8 +1530,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Switch view to OTP input block
     document.getElementById('authForm')?.classList.add('hidden');
     document.getElementById('rolePickerBlock')?.classList.add('hidden');
-    document.getElementById('roleExplanationBlock')?.classList.add('hidden');
     document.getElementById('registerHeaderBlock')?.classList.add('hidden');
+    document.getElementById('authSwitchToLogin')?.classList.add('hidden');
+    document.getElementById('authSwitchToRegister')?.classList.add('hidden');
     const authOtpBlock = document.getElementById('authOtpBlock');
     if (authOtpBlock) authOtpBlock.classList.remove('hidden');
 
