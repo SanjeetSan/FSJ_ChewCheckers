@@ -1147,7 +1147,7 @@ export async function supabaseGetTeacherClasses(teacherId) {
       section: c.section,
       joinCode: c.class_code,
       classCode: c.class_code,
-      schoolName: c.school?.name || 'Greenwood International School',
+      schoolName: c.school?.name || null,
       students: (c.students || []).map(s => ({
         id: s.id,
         studentId: s.id,
@@ -1214,7 +1214,7 @@ export async function supabaseCreateTeacherClass(teacherId, classData) {
       section: newClass.section,
       joinCode: newClass.class_code,
       classCode: newClass.class_code,
-      schoolName: newClass.school?.name || 'Greenwood International School',
+      schoolName: newClass.school?.name || null,
       students: []
     };
   } catch (err) {
@@ -1469,14 +1469,12 @@ export async function supabaseGetAllUserMessages(userId) {
  */
 export async function supabaseGetStudentsByClassCode(classCode) {
   try {
-    const rawCode = (classCode || 'CLS-6070').trim().toUpperCase();
-    const codes = (rawCode === 'CLS-6070' || rawCode === 'CLS-3214') ? ['CLS-6070', 'CLS-3214'] : [rawCode];
+    const rawCode = (classCode || '').trim().toUpperCase();
+    if (!rawCode) return [];
     const { data: cls } = await supabase
       .from('classes')
       .select('id, class_name, section, class_code')
-      .in('class_code', codes)
-      .order('id', { ascending: true })
-      .limit(1)
+      .eq('class_code', rawCode)
       .maybeSingle();
 
     if (!cls) return [];
@@ -1520,21 +1518,15 @@ export async function supabaseGetStudentsByClassCode(classCode) {
  */
 export async function supabaseGetEligibleStudents(classCode, searchQuery = '') {
   try {
-    const rawCode = (classCode || 'CLS-6070').trim().toUpperCase();
-    let { data: cls } = await supabase
-      .from('classes')
-      .select('id, class_name, section, class_code')
-      .eq('class_code', rawCode)
-      .maybeSingle();
-
-    if (!cls && (rawCode === 'CLS-6070' || rawCode === 'CLS-3214')) {
-      const { data: altCls } = await supabase
+    const rawCode = (classCode || '').trim().toUpperCase();
+    let cls = null;
+    if (rawCode) {
+      const { data } = await supabase
         .from('classes')
         .select('id, class_name, section, class_code')
-        .in('class_code', ['CLS-6070', 'CLS-3214'])
-        .limit(1)
+        .eq('class_code', rawCode)
         .maybeSingle();
-      cls = altCls;
+      cls = data;
     }
 
     const currentClassId = cls ? cls.id : null;
@@ -1648,14 +1640,12 @@ export async function supabaseGetStudentNutritionReports(studentId) {
  */
 export async function supabaseGetClassMeals(classCode) {
   try {
-    const rawCode = (classCode || 'CLS-6070').trim().toUpperCase();
-    const codes = (rawCode === 'CLS-6070' || rawCode === 'CLS-3214') ? ['CLS-6070', 'CLS-3214'] : [rawCode];
+    const rawCode = (classCode || '').trim().toUpperCase();
+    if (!rawCode) return [];
     const { data: cls } = await supabase
       .from('classes')
       .select('id')
-      .in('class_code', codes)
-      .order('id', { ascending: true })
-      .limit(1)
+      .eq('class_code', rawCode)
       .maybeSingle();
 
     if (!cls) return [];
@@ -1807,14 +1797,85 @@ export async function supabaseGetTeacherClassReport(classCode, isWeekly) {
       classCode: classCode,
       timePeriod: 'Recent Period',
       totalMealsLogged: 0,
-      averageCalories: 450,
-      averageProtein: 16,
-      averageCarbs: 55,
-      averageFat: 12,
-      averageLeftoverPercentage: 15,
+      averageCalories: 0,
+      averageProtein: 0,
+      averageCarbs: 0,
+      averageFat: 0,
+      averageLeftoverPercentage: 0,
       topConsumedFoodItems: [],
       studentsNeedingAttentionNotes: []
     };
+  }
+}
+
+/**
+ * Fetch Single Meal Detail by ID (fixes "Meal details not available")
+ */
+export async function supabaseGetMealById(mealId) {
+  try {
+    if (!mealId) return null;
+    const { data: m, error } = await supabase
+      .from('meals')
+      .select(`
+        *,
+        student:students (id, name, student_code, roll_number, lunch_calories, lunch_protein, lunch_carbs, lunch_fat, lunch_fiber),
+        food_items:meal_food_items (*),
+        nutrition_scores (*)
+      `)
+      .eq('id', mealId)
+      .maybeSingle();
+    if (error || !m) return null;
+
+    const items = (m.food_items || []).map(i => ({
+      id: i.id,
+      foodName: i.food_name,
+      quantity: i.quantity,
+      calories: i.calories,
+      proteinG: i.protein_g,
+      carbsG: i.carbs_g,
+      fatG: i.fat_g,
+      fiberG: i.fiber_g,
+      consumptionPercentage: i.consumption_percentage,
+      consumedCalories: i.consumed_calories,
+      consumedProteinG: i.consumed_protein_g,
+      consumedCarbsG: i.consumed_carbs_g,
+      consumedFatG: i.consumed_fat_g,
+      consumedFiberG: i.consumed_fiber_g,
+      cookingNote: i.cooking_note,
+      source: i.source
+    }));
+
+    const scoreRow = Array.isArray(m.nutrition_scores) ? m.nutrition_scores[0] : m.nutrition_scores;
+    const avgPct = items.length > 0
+      ? Math.round(items.reduce((acc, i) => acc + (parseFloat(i.consumptionPercentage) || 0), 0) / items.length)
+      : null;
+
+    return {
+      id: m.id,
+      mealId: m.id,
+      studentId: m.student_id,
+      studentName: m.student?.name || null,
+      studentCode: m.student?.student_code || null,
+      mealDate: m.meal_date,
+      status: m.status,
+      preMealImageUrl: m.pre_meal_image_url,
+      postMealImageUrl: m.post_meal_image_url,
+      preMealPhotoUrl: m.pre_meal_image_url,
+      postMealPhotoUrl: m.post_meal_image_url,
+      photos: { preMeal: m.pre_meal_image_url, postMeal: m.post_meal_image_url },
+      foodItems: items,
+      overallConsumptionPercentage: avgPct,
+      nutritionScore: scoreRow?.score ?? null,
+      score: scoreRow?.score ?? null,
+      classification: scoreRow?.classification ?? null,
+      boxLength: m.box_length,
+      boxWidth: m.box_width,
+      boxHeight: m.box_height,
+      lunchboxPresetName: m.lunchbox_preset_name
+    };
+  } catch (err) {
+    console.error('Supabase fetch meal by id error:', err);
+    return null;
   }
 }
 

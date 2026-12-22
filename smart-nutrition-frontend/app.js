@@ -39,6 +39,7 @@ import {
   supabaseGetTeacherClassReport,
   supabaseGetStudentInsights,
   supabaseGetSchools,
+  supabaseGetMealById,
   isValidEmailDomain
 } from './supabaseClient.js';
 
@@ -1766,6 +1767,7 @@ document.addEventListener('DOMContentLoaded', () => {
       clearInterval(messagesInterval);
       messagesInterval = null;
     }
+    // Reset ALL role-specific state to prevent cross-account leakage
     state.token = null;
     state.user = null;
     state.role = null;
@@ -1774,12 +1776,43 @@ document.addEventListener('DOMContentLoaded', () => {
     state.selectedChild = null;
     state.classes = [];
     state.activeClass = null;
+    state.currentTeacherClassCode = null;
+    state.messages = [];
+    state.meals = [];
+    state.currentMeals = [];
+    state.parentRecentMeals = [];
+    state.teacherReportsMeals = [];
+    state.teacherClassOverviewMeals = [];
+    state.teacherReportsStudents = [];
+    state.activeClassStudents = [];
+    state.students = [];
+    state.reports = [];
+    state.lunchboxPresets = [];
+    state.activeChatContact = null;
+    state.selectedContact = null;
+    state.chatContacts = [];
+    state.aiChatHistory = [];
+    state.lastMsgCount = 0;
+
+    // Clear persisted role/session keys
     localStorage.removeItem('chewchecker_access_token');
     localStorage.removeItem('chewchecker_user_data');
     localStorage.removeItem('chewchecker_current_role');
     localStorage.removeItem('chewchecker_active_pane');
     localStorage.removeItem('chewchecker_children');
     localStorage.removeItem('chewchecker_selected_child_id');
+    localStorage.removeItem('chewchecker_active_contact');
+
+    // Clear sensitive role-specific DOM threads immediately
+    ['directChatThread', 'chatContactsList', 'aiChatThread', 'childrenActiveProfileContainer', 'childrenPresetCardsGrid'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '';
+    });
+    const chatHeader = document.getElementById('chatContactName');
+    if (chatHeader) chatHeader.textContent = 'Select a conversation';
+    const chatSub = document.getElementById('chatContactSub');
+    if (chatSub) chatSub.textContent = '';
+
     showAuthScreen();
     showToast("Signed out of session", "warning");
   }
@@ -4236,7 +4269,9 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     return null;
   }
 
-  async function sendAutomaticWelcomeMessageToTeacher(child) {
+  async function sendAutomaticWelcomeMessageToTeacher(child, hasConsent = false) {
+    // Require explicit parent consent before sending any introductory message to a teacher
+    if (!hasConsent) return;
     try {
       if (!child || !child.name || !child.classCode) return;
       const currentUserId = getSessionUserId();
@@ -4342,6 +4377,11 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const studentId = path.split('/').pop();
         const meals = await supabaseGetMealsForStudent(studentId);
         return new Response(JSON.stringify(meals || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      } else if (/^\/api\/meals\/\d+$/.test(path)) {
+        const mealId = path.split('/').pop();
+        const meal = await supabaseGetMealById(mealId);
+        if (!meal) return new Response(JSON.stringify({ message: 'Meal not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify(meal), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/admin/users/') && options.method === 'DELETE') {
         const uid = parseInt(path.split('/').pop());
         await supabaseDeleteUser(uid);
@@ -4397,14 +4437,14 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       } else if (path.startsWith('/api/teacher/students/eligible')) {
         const urlObj = new URL('http://localhost' + path);
         const query = urlObj.searchParams.get('query') || '';
-        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || 'CLS-6070');
+        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || '');
         const eligible = await supabaseGetEligibleStudents(classCode, query);
         return new Response(JSON.stringify(eligible || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.includes('/link') && path.startsWith('/api/teacher/students/') && options.method === 'POST') {
         const parts = path.split('/');
         const studentId = parseInt(parts[4]);
         const urlObj = new URL('http://localhost' + path);
-        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || 'CLS-6070');
+        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || '');
         const linked = await supabaseLinkClassCode(studentId, classCode);
         return new Response(JSON.stringify(linked), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.includes('/unlink') && path.startsWith('/api/teacher/students/') && options.method === 'DELETE') {
@@ -4414,7 +4454,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/teacher/students')) {
         const urlObj = new URL('http://localhost' + path);
-        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || 'CLS-6070');
+        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || '');
         const students = await supabaseGetStudentsByClassCode(classCode);
         return new Response(JSON.stringify(students || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/reports/weekly/') || path.startsWith('/api/reports/monthly/')) {
@@ -4426,12 +4466,12 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const insights = await supabaseGetStudentInsights(studentId);
         return new Response(JSON.stringify(insights || {}), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/meals/today/class/')) {
-        const classCode = path.split('/').pop() || (state.activeClass?.classCode || 'CLS-6070');
+        const classCode = path.split('/').pop() || (state.activeClass?.classCode || '');
         const classMeals = await supabaseGetClassMeals(classCode);
         return new Response(JSON.stringify(classMeals || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/teacher/reports/')) {
         const urlObj = new URL('http://dummy.com' + path);
-        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || 'CLS-6070');
+        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || '');
         const isWeekly = path.includes('/weekly');
         const report = await supabaseGetTeacherClassReport(classCode, isWeekly);
         return new Response(JSON.stringify(report), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -5741,7 +5781,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
             const summaryElem = document.getElementById('obTeacherClassSummary');
             if (summaryElem) {
-              summaryElem.textContent = `${newClass.className || newClass.grade} - Section ${newClass.section} • ${newClass.schoolName || 'Greenwood International School'}`;
+              summaryElem.textContent = `${newClass.className || newClass.grade} - Section ${newClass.section}${newClass.schoolName ? ` • ${newClass.schoolName}` : ''}`;
             }
 
             showToast('Classroom created successfully!', 'success');
@@ -5795,7 +5835,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const codeElem = document.getElementById('obTeacherGeneratedCode');
         const code = (codeElem ? codeElem.textContent.trim() : '') || state.activeClass?.classCode || '';
         const clsName = (state.activeClass?.className || 'Classroom') + (state.activeClass?.section ? ` - Section ${state.activeClass.section}` : '');
-        const school = state.activeClass?.schoolName || 'Greenwood International School';
+        const school = state.activeClass?.schoolName || 'School not set';
         const origin = window.location.origin;
         const inviteMsg = `Dear Parents,\n\nPlease connect your child to our classroom (${clsName} at ${school}) using Classroom Join Code: ${code}\n\nRegister or login to ChewCheckers at:\n${origin}\n\nThank you!`;
         try {
@@ -5890,6 +5930,9 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
   window.openMealDetailModalById = async function(mealId) {
     if (!mealId) return;
     let meal = (state.teacherReportsMeals || []).find(m => m.id == mealId);
+    if (!meal && state.meals) {
+      meal = state.meals.find(m => m.id == mealId);
+    }
     if (!meal && state.currentMeals) {
       meal = state.currentMeals.find(m => m.id == mealId);
     }
@@ -6247,7 +6290,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
   }
 
   async function loadTeacherTodayMealRoster(selectedDateStr) {
-    const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : "CLS-6070";
+    const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : "";
     state.currentTeacherClassCode = classCode;
 
     // Handle Interactive Date Picker
@@ -6556,15 +6599,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       btn.onclick = async () => {
         const pct = parseInt(btn.getAttribute('data-pct'));
         closeModal();
-        if (pct === 100) {
-          // 100% Clean Plate: 0 plate waste, 1-click verify immediately
-          await recordTeacherQuickConsumption(mealId, 100);
-        } else {
-          // < 100% Eaten: Teacher must upload a post-meal photo for Gemini AI leftover detection
-          showToast(`Portion is ${pct}% — Post-meal photo required for Gemini AI leftover detection.`, "info");
-          if (window.openTeacherLogLeftoverModal) {
-            window.openTeacherLogLeftoverModal(null, pct, mealId, studentName);
-          }
+        // Allow manual verification for both full (100%) and partial (<100%) consumption without mandatory photo
+        await recordTeacherQuickConsumption(mealId, pct);
+        if (pct < 100) {
+          showToast(`Recorded ${pct}% consumption manually. You can optionally upload a leftover photo for AI refinement.`, "success");
         }
       };
     });
@@ -7009,7 +7047,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       btn.addEventListener('click', async () => {
         const studentId = parseInt(btn.getAttribute('data-student-id'));
         const studentName = btn.getAttribute('data-student-name');
-        const cCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : "CLS-6070";
+        const cCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : "";
         const todayStr = new Date().toISOString().split('T')[0];
         const storageKey = `chewcheckers_absent_${cCode}_${todayStr}`;
         
@@ -7090,7 +7128,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       await ensureTeacherActiveClassLoaded();
     }
     // Populate class header metrics for management view
-    const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "CLS-6070");
+    const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "");
     const className = (state.activeClass && state.activeClass.className) ? `${state.activeClass.className} Class` : "Grade 5 Class";
     
     const manageClassDesc = document.getElementById('manageStudentsClassDesc');
@@ -7177,7 +7215,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       btn.addEventListener('click', async () => {
         const studentId = btn.getAttribute('data-student-id');
         const studentName = btn.getAttribute('data-student-name');
-        const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "CLS-6070");
+        const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "");
 
         const confirmed = await showConfirmModal({
           title: `Unlink ${studentName}?`,
@@ -7851,7 +7889,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:1.5rem; color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading eligible students...</td></tr>`;
 
     try {
-      const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "CLS-6070");
+      const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "");
       const res = await safeFetch(`/api/teacher/students/eligible?query=${encodeURIComponent(query)}&classCode=${encodeURIComponent(classCode)}`, {
         method: 'GET',
         headers: { 'Authorization': `Bearer ${state.token}` }
@@ -7904,7 +7942,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
             btn.addEventListener('click', async () => {
               const studentId = btn.getAttribute('data-student-id');
               const studentName = btn.getAttribute('data-student-name');
-              const currentClassCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "CLS-6070");
+              const currentClassCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "");
 
               setButtonLoading(btn, true, 'Linking...');
               try {
@@ -8496,46 +8534,53 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
               </div>
             </div>
 
-            <!-- Macro Category Intake Spectrum -->
+            <!-- Macro Category Intake Spectrum (computed from real verified meals) -->
+            ${(() => {
+              const allItems = [];
+              const sourceMeals = (typeof meals !== 'undefined' && Array.isArray(meals))
+                ? meals
+                : (state.teacherReportsMeals || state.teacherClassOverviewMeals || []);
+              sourceMeals.forEach(m => {
+                if (Array.isArray(m.foodItems)) {
+                  m.foodItems.forEach(fi => {
+                    const pct = parseFloat(fi.consumptionPercentage);
+                    if (!isNaN(pct) && fi.foodName) {
+                      allItems.push({ name: fi.foodName.toLowerCase(), pct });
+                    }
+                  });
+                }
+              });
+              const avgFor = (regex) => {
+                const matched = allItems.filter(i => regex.test(i.name));
+                if (matched.length === 0) return null;
+                return Math.round(matched.reduce((s, i) => s + i.pct, 0) / matched.length);
+              };
+              const staplesAvg = avgFor(/rice|roti|chapati|bread|sandwich|paratha|pulao|idli|dosa|pasta|noodle|wheat|oat|biryani/);
+              const proteinAvg = avgFor(/dal|paneer|egg|chicken|fish|bean|lentil|chickpea|sprout|tofu|milk|curd|yogurt|cheese|nut|peanut/);
+              const vegAvg = avgFor(/veg|broccoli|carrot|cucumber|spinach|salad|tomato|pea|cabbage|sabzi|greens|lettuce|fruit|apple|banana|berry/);
+              const renderRow = (label, val, opacity) => `
+              <div class="radar-spectrum-row">
+                <div class="radar-spectrum-top">
+                  <span class="radar-spectrum-cat">${label}</span>
+                  <span class="radar-spectrum-val" style="color:${val === null ? 'var(--text-muted)' : 'var(--text-primary)'};">
+                    ${val === null ? 'No data yet' : `${val}% Cleared${val < 60 ? ' <small style="font-size:0.65rem; color:var(--text-muted);">(Needs Boost)</small>' : ''}`}
+                  </span>
+                </div>
+                <div class="radar-spectrum-track">
+                  <div class="radar-spectrum-bar" style="width:${val === null ? 0 : val}%; background:var(--primary); opacity:${opacity};"></div>
+                </div>
+              </div>`;
+              return `
             <div class="radar-spectrum-box">
               <div class="radar-spectrum-header">
                 <span><i class="fa-solid fa-layer-group" style="color:var(--text-muted);"></i> Food Category Intake Spectrum</span>
-                <span style="font-size:0.7rem; color:var(--text-muted); font-weight:500;">Classroom Aggregate</span>
+                <span style="font-size:0.7rem; color:var(--text-muted); font-weight:500;">${allItems.length > 0 ? `From ${allItems.length} logged items` : 'Waiting for verified meals'}</span>
               </div>
-
-              <!-- Grains & Staples -->
-              <div class="radar-spectrum-row">
-                <div class="radar-spectrum-top">
-                  <span class="radar-spectrum-cat">🍚 Staples &amp; Grains (Roti, Rice)</span>
-                  <span class="radar-spectrum-val" style="color:var(--text-primary);">86% Cleared</span>
-                </div>
-                <div class="radar-spectrum-track">
-                  <div class="radar-spectrum-bar" style="width:86%; background:var(--primary);"></div>
-                </div>
-              </div>
-
-              <!-- Proteins & Pulses -->
-              <div class="radar-spectrum-row">
-                <div class="radar-spectrum-top">
-                  <span class="radar-spectrum-cat">🫘 Proteins &amp; Pulses (Dal, Paneer)</span>
-                  <span class="radar-spectrum-val" style="color:var(--text-primary);">74% Cleared</span>
-                </div>
-                <div class="radar-spectrum-track">
-                  <div class="radar-spectrum-bar" style="width:74%; background:var(--primary); opacity:0.85;"></div>
-                </div>
-              </div>
-
-              <!-- Veggies & Salad -->
-              <div class="radar-spectrum-row">
-                <div class="radar-spectrum-top">
-                  <span class="radar-spectrum-cat">🥦 Vegetables &amp; Salad</span>
-                  <span class="radar-spectrum-val" style="color:var(--text-primary);">48% Cleared <small style="font-size:0.65rem; color:var(--text-muted);">(Needs Boost)</small></span>
-                </div>
-                <div class="radar-spectrum-track">
-                  <div class="radar-spectrum-bar" style="width:48%; background:var(--primary); opacity:0.65;"></div>
-                </div>
-              </div>
-            </div>
+              ${renderRow('🍚 Staples &amp; Grains', staplesAvg, 1)}
+              ${renderRow('🫘 Proteins &amp; Pulses', proteinAvg, 0.85)}
+              ${renderRow('🥦 Vegetables &amp; Fruits', vegAvg, 0.7)}
+            </div>`;
+            })()}
 
             <!-- Trends Callout -->
             <div class="radar-trends-grid">
@@ -9679,9 +9724,20 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
   }
 
   function calculateLunchTargets(student) {
+    if (!student) {
+      return {
+        dailyCal: 0, lunchCalTarget: 0,
+        dailyProtein: 0, lunchProteinTarget: 0,
+        dailyFibre: 0, lunchFibreTarget: 0,
+        dailyCarbs: 0, lunchCarbsTarget: 0,
+        dailyFat: 0, lunchFatTarget: 0,
+        bmi: "N/A", bmiStatus: "N/A", age: null
+      };
+    }
+
     const age = calculateAge(student.dateOfBirth);
-    const weight = parseFloat(student.weightKg) || 0;
-    const height = parseFloat(student.heightCm) || 0;
+    const weight = parseFloat(student.weightKg ?? student.weight_kg) || 0;
+    const height = parseFloat(student.heightCm ?? student.height_cm) || 0;
 
     let bmi = "N/A";
     let bmiStatus = "N/A";
@@ -9692,17 +9748,32 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       else bmiStatus = 'Normal';
     }
 
+    const pick = (...vals) => {
+      for (const v of vals) {
+        const n = parseFloat(v);
+        if (!isNaN(n) && n > 0) return Math.round(n);
+      }
+      return 0;
+    };
+
+    // Single source of truth: read stored flat OR nested Supabase target objects
+    const dailyCal = pick(student.dailyCalories, student.daily_calories, student.dailyTarget?.calories);
+    const dailyProtein = pick(student.dailyProtein, student.daily_protein, student.dailyTarget?.protein);
+    const dailyCarbs = pick(student.dailyCarbs, student.daily_carbs, student.dailyTarget?.carbs);
+    const dailyFat = pick(student.dailyFat, student.daily_fat, student.dailyTarget?.fat);
+    const dailyFibre = pick(student.dailyFiber, student.daily_fiber, student.dailyTarget?.fiber);
+
     return {
-      dailyCal: student.dailyCalories || 0,
-      lunchCalTarget: student.lunchCalories || 0,
-      dailyProtein: student.dailyProtein || 0,
-      lunchProteinTarget: student.lunchProtein || 0,
-      dailyFibre: student.dailyFiber || 0,
-      lunchFibreTarget: student.lunchFiber || 0,
-      dailyCarbs: student.dailyCarbs || 0,
-      lunchCarbsTarget: student.lunchCarbs || 0,
-      dailyFat: student.dailyFat || 0,
-      lunchFatTarget: student.lunchFat || 0,
+      dailyCal,
+      lunchCalTarget: pick(student.lunchCalories, student.lunch_calories, student.lunchTarget?.calories),
+      dailyProtein,
+      lunchProteinTarget: pick(student.lunchProtein, student.lunch_protein, student.lunchTarget?.protein),
+      dailyFibre,
+      lunchFibreTarget: pick(student.lunchFiber, student.lunch_fiber, student.lunchTarget?.fiber),
+      dailyCarbs,
+      lunchCarbsTarget: pick(student.lunchCarbs, student.lunch_carbs, student.lunchTarget?.carbs),
+      dailyFat,
+      lunchFatTarget: pick(student.lunchFat, student.lunch_fat, student.lunchTarget?.fat),
       bmi,
       bmiStatus,
       age
@@ -9710,15 +9781,16 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
   }
 
   function calculateAge(dobStr) {
-    if (!dobStr) return 8;
+    if (!dobStr) return null;
     const birth = new Date(dobStr);
+    if (isNaN(birth.getTime())) return null;
     const now = new Date();
     let age = now.getFullYear() - birth.getFullYear();
     const m = now.getMonth() - birth.getMonth();
     if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) {
       age--;
     }
-    return Math.max(1, age);
+    return age >= 0 ? age : null;
   }
 
   async function updateParentDashboardFlow() {

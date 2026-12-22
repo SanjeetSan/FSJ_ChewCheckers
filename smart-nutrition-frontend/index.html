@@ -584,12 +584,13 @@
             <div class="card hero-status-card" id="dashHeroStatusCard">
               <div class="hero-status-header">
                 <div class="hero-status-title-group">
-                  <h2 class="hero-child-title">
-                    <span id="heroChildName">Child Profile</span> <span class="hero-child-class" id="heroChildClass">(Classroom)</span>
-                  </h2>
-                  <div class="hero-status-eyebrow">
+                  <div class="hero-status-eyebrow" style="margin-bottom:0.2rem;">
                     <span class="hero-status-dot" id="heroStatusDot"></span>
-                    <span>Today's Lunch Status</span>
+                    <span style="font-size:0.95rem; font-weight:700; color:var(--text-primary);">Today's Lunch Status</span>
+                  </div>
+                  <div style="font-size:0.8rem; color:var(--text-muted);" id="heroChildClassWrap">
+                    <span id="heroChildName" style="display:none;"></span>
+                    <span id="heroChildClass"></span>
                   </div>
                 </div>
                 <div class="hero-status-badges">
@@ -1313,7 +1314,7 @@
               <form id="teacherOnboardingClassForm" style="max-width:680px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:1.25rem;">
                 <div class="form-group" style="grid-column: span 2;">
                   <label class="form-label" for="obTeacherSchool">School Name *</label>
-                  <input type="text" id="obTeacherSchool" class="form-input" value="Greenwood International School" required>
+                  <input type="text" id="obTeacherSchool" class="form-input" placeholder="Enter school name" required>
                 </div>
                 
                 <div class="form-group">
@@ -1380,7 +1381,7 @@
               <div style="max-width:520px; margin:0 auto 1.5rem auto; padding:1.5rem; border-radius:var(--r-lg); background:linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(16,185,129,0.08) 100%); border:1.5px solid rgba(99,102,241,0.25);">
                 <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:0.5rem;">Official Classroom Join Code</div>
                 <div id="obTeacherGeneratedCode" style="font-size:2.4rem; font-weight:900; color:var(--primary); font-family:monospace; letter-spacing:2px; margin-bottom:0.4rem;">CLS-5B-0000</div>
-                <div id="obTeacherClassSummary" style="font-size:0.875rem; font-weight:600; color:var(--text-secondary);">Grade 5 - Section B • Greenwood International School</div>
+                <div id="obTeacherClassSummary" style="font-size:0.875rem; font-weight:600; color:var(--text-secondary);">Class summary will appear here</div>
               </div>
 
               <!-- Action Buttons -->
@@ -1414,7 +1415,7 @@
                 <div>
                   <h3 style="font-size:1.2rem; margin:0 0 0.25rem 0; font-weight:800; font-family:'Outfit', sans-serif; display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
                     <span id="teacherHeaderClassName">Grade 5 Class</span>
-                    <span id="teacherHeaderClassCode" style="font-size:0.75rem; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.2); padding:0.15rem 0.55rem; border-radius:6px; color:var(--primary); font-weight:700; font-family:monospace;">CLS-6070</span>
+                    <span id="teacherHeaderClassCode" style="font-size:0.75rem; background:rgba(99,102,241,0.08); border:1px solid rgba(99,102,241,0.2); padding:0.15rem 0.55rem; border-radius:6px; color:var(--primary); font-weight:700; font-family:monospace;">--</span>
                   </h3>
                   <div style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap; font-size:0.775rem; color:var(--text-secondary);">
                     <span><i class="fa-solid fa-user-tie" style="color:var(--primary); margin-right:0.3rem;"></i>Class Teacher: <strong id="teacherHeaderTeacherName" style="color:var(--text-primary); font-weight:600;">Class Teacher</strong></span>
@@ -1708,7 +1709,7 @@
                 <div>
                   <h3 style="font-size:1.25rem; margin:0 0 0.25rem 0; font-weight:800; font-family:'Outfit', sans-serif; display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
                     <span id="teacherReportsClassTitle">Grade 5 Class</span>
-                    <span id="teacherReportsClassCode" style="font-size:0.725rem; background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.25); padding:0.18rem 0.65rem; border-radius:999px; color:var(--primary); font-weight:700; font-family:monospace;">CLS-6070</span>
+                    <span id="teacherReportsClassCode" style="font-size:0.725rem; background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.25); padding:0.18rem 0.65rem; border-radius:999px; color:var(--primary); font-weight:700; font-family:monospace;">--</span>
                     <span style="font-size:0.7rem; font-weight:700; background:rgba(99,102,241,0.08); color:var(--text-secondary); border:1px solid var(--border-subtle); border-radius:999px; padding:0.18rem 0.65rem; display:inline-flex; align-items:center; gap:4px;">
                       <i class="fa-solid fa-layer-group"></i> Class Analytics
                     </span>
@@ -2830,7 +2831,7 @@
       <form id="linkClassForm">
         <div class="form-group">
           <label class="form-label" for="inputClassCode">Class Code</label>
-          <input type="text" id="inputClassCode" class="form-input" placeholder="e.g. CLS-6070" style="font-size:1.1rem; letter-spacing:0.08em; text-transform:uppercase;" required>
+          <input type="text" id="inputClassCode" class="form-input" placeholder="Enter classroom code" style="font-size:1.1rem; letter-spacing:0.08em; text-transform:uppercase;" required>
         </div>
 
         <button type="submit" class="btn-submit-primary">Link Child to Classroom</button>
@@ -3365,7 +3366,7 @@
           </div>
           <div class="form-group" style="grid-column: span 2;">
             <label class="form-label" for="editChildClassCode">Classroom Code</label>
-            <input type="text" id="editChildClassCode" class="form-input" placeholder="e.g. CLS-6070">
+            <input type="text" id="editChildClassCode" class="form-input" placeholder="Enter classroom code">
           </div>
           <div class="form-group" style="grid-column: span 2;">
             <label class="form-label" for="editChildAllergies">
@@ -3399,7 +3400,7 @@
       <form id="changeClassForm" style="display:flex; flex-direction:column; gap:1.25rem;">
         <div>
           <label for="inputNewClassCode" class="form-label" style="font-weight:700;">Enter New 6-Character Classroom Code</label>
-          <input type="text" id="inputNewClassCode" class="form-input" placeholder="e.g. CLS-6070" required style="text-align:center; font-weight:800; font-size:1.15rem; letter-spacing:1px; padding:0.65rem; text-transform:uppercase;">
+          <input type="text" id="inputNewClassCode" class="form-input" placeholder="Enter classroom code" required style="text-align:center; font-weight:800; font-size:1.15rem; letter-spacing:1px; padding:0.65rem; text-transform:uppercase;">
           <small style="color:var(--text-muted); display:block; margin-top:0.4rem; line-height:1.4;">
             Ask your child's class teacher for their classroom code to link your child's profile to their active classroom.
           </small>
