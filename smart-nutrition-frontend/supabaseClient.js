@@ -233,10 +233,28 @@ export async function supabaseUpdateProfile(userId, profileData) {
 }
 
 /**
+ * Fetch Schools list directly from Supabase
+ */
+export async function supabaseGetSchools() {
+  try {
+    const { data, error } = await supabase
+      .from('schools')
+      .select('id, name')
+      .order('name', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  } catch (err) {
+    console.error('Supabase fetch schools error:', err);
+    throw err;
+  }
+}
+
+/**
  * Fetch Children for Parent
  */
 export async function supabaseGetParentChildren(parentId) {
   try {
+    if (!parentId) return [];
     const { data, error } = await supabase
       .from('parent_student')
       .select(`
@@ -296,54 +314,56 @@ export async function supabaseGetParentChildren(parentId) {
       const c = s.class || {};
       const sc = s.school || {};
       const t = c.teacher || {};
-      const resolvedTeacherName = t.name || 'Class Teacher';
-      const classNameFormatted = c.class_name ? `${c.class_name} - ${c.section || 'A'}` : 'Grade 5 - B';
+      const resolvedTeacherName = t.name || null;
+      const classNameFormatted = c.class_name
+        ? (c.section ? `${c.class_name} - ${c.section}` : c.class_name)
+        : null;
       return {
         id: s.id,
         studentId: s.id,
         name: s.name,
         studentCode: s.student_code,
-        gender: s.gender,
-        dateOfBirth: s.date_of_birth,
-        bloodGroup: s.blood_group,
+        gender: s.gender || null,
+        dateOfBirth: s.date_of_birth || null,
+        bloodGroup: s.blood_group || null,
         heightCm: s.height_cm,
         weightKg: s.weight_kg,
-        rollNumber: s.roll_number,
+        rollNumber: s.roll_number || null,
         className: classNameFormatted,
-        classCode: c.class_code || 'CLS-6070',
-        classId: c.id,
+        classCode: c.class_code || null,
+        classId: c.id || null,
         teacherId: t.id || null,
         teacherEmail: t.email || '',
-        studentClass: {
+        studentClass: c.id ? {
           id: c.id,
-          className: c.class_name,
-          classCode: c.class_code || 'CLS-6070',
-          section: c.section,
+          className: c.class_name || null,
+          classCode: c.class_code || null,
+          section: c.section || null,
           teacherName: resolvedTeacherName
-        },
+        } : null,
         teacherName: resolvedTeacherName,
-        schoolName: sc.name || 'Greenwood International School',
-        schoolId: sc.id,
-        relationship: row.relationship || 'Parent',
-        lunchboxLength: s.box_length || 20,
-        lunchboxWidth: s.box_width || 15,
-        lunchboxDepth: s.box_depth || 5,
-        lunchboxCapacity: s.box_volume || 750,
-        lunchboxShape: s.box_shape || 'RECTANGULAR',
-        lunchboxCompartments: s.box_compartments || 3,
+        schoolName: sc.name || null,
+        schoolId: sc.id || null,
+        relationship: row.relationship || null,
+        lunchboxLength: s.box_length || null,
+        lunchboxWidth: s.box_width || null,
+        lunchboxDepth: s.box_depth || null,
+        lunchboxCapacity: s.box_volume || null,
+        lunchboxShape: s.box_shape || null,
+        lunchboxCompartments: s.box_compartments || null,
         dailyTarget: {
-          calories: s.daily_calories || 1500,
-          protein: s.daily_protein || 45,
-          carbs: s.daily_carbs || 190,
-          fat: s.daily_fat || 50,
-          fiber: s.daily_fiber || 22
+          calories: s.daily_calories ?? null,
+          protein: s.daily_protein ?? null,
+          carbs: s.daily_carbs ?? null,
+          fat: s.daily_fat ?? null,
+          fiber: s.daily_fiber ?? null
         },
         lunchTarget: {
-          calories: s.lunch_calories || 500,
-          protein: s.lunch_protein || 18,
-          carbs: s.lunch_carbs || 65,
-          fat: s.lunch_fat || 16,
-          fiber: s.lunch_fiber || 8
+          calories: s.lunch_calories ?? null,
+          protein: s.lunch_protein ?? null,
+          carbs: s.lunch_carbs ?? null,
+          fat: s.lunch_fat ?? null,
+          fiber: s.lunch_fiber ?? null
         }
       };
     });
@@ -358,51 +378,66 @@ export async function supabaseGetParentChildren(parentId) {
  */
 export async function supabaseAddChild(parentId, childData) {
   try {
-    let classId = 3; // default Grade 5 B
-    let schoolId = 1;
-    if (childData.classCode) {
-      const { data: cls } = await supabase
+    if (!parentId) {
+      throw new Error('Authentication required to register a child profile.');
+    }
+
+    let classId = null;
+    let schoolId = childData.schoolId ? Number(childData.schoolId) : null;
+    let resolvedClass = null;
+
+    if (childData.classCode && childData.classCode.trim()) {
+      const normalizedCode = childData.classCode.trim().toUpperCase();
+      const { data: cls, error: clsErr } = await supabase
         .from('classes')
-        .select('id, school_id')
-        .eq('class_code', childData.classCode.trim().toUpperCase())
+        .select('id, class_name, section, class_code, school_id, school:schools(id, name), teacher:teacher_id(id, name, email)')
+        .eq('class_code', normalizedCode)
         .maybeSingle();
-      if (cls) {
-        classId = cls.id;
-        if (cls.school_id) schoolId = cls.school_id;
+
+      if (clsErr) throw clsErr;
+      if (!cls) {
+        throw new Error(`Classroom code "${normalizedCode}" was not found. Please check with the teacher or connect later.`);
       }
+      classId = cls.id;
+      resolvedClass = cls;
+      if (cls.school_id) schoolId = cls.school_id;
     }
 
     const studentCode = 'STU-' + Math.floor(100000 + Math.random() * 900000);
-    const weight = parseFloat(childData.weightKg) || 30;
-    const calories = Math.round(weight * 48);
-    const protein = Math.round(weight * 1.1);
-    const carbs = Math.round((calories * 0.55) / 4);
-    const fat = Math.round((calories * 0.25) / 9);
-    const fiber = Math.round(calories / 90);
+    const parsedWeight = parseFloat(childData.weightKg);
+    const hasWeight = !isNaN(parsedWeight) && parsedWeight > 0;
+    const parsedHeight = parseFloat(childData.heightCm);
+    const hasHeight = !isNaN(parsedHeight) && parsedHeight > 0;
 
-    const lunchCal = Math.round(calories * 0.35);
-    const lunchProt = Math.round(protein * 0.35);
-    const lunchCarbs = Math.round(carbs * 0.35);
-    const lunchFat = Math.round(fat * 0.35);
-    const lunchFiber = Math.round(fiber * 0.35);
+    const calories = hasWeight ? Math.round(parsedWeight * 48) : null;
+    const protein = hasWeight ? Math.round(parsedWeight * 1.1) : null;
+    const carbs = calories !== null ? Math.round((calories * 0.55) / 4) : null;
+    const fat = calories !== null ? Math.round((calories * 0.25) / 9) : null;
+    const fiber = calories !== null ? Math.round(calories / 90) : null;
+
+    const lunchCal = calories !== null ? Math.round(calories * 0.35) : null;
+    const lunchProt = protein !== null ? Math.round(protein * 0.35) : null;
+    const lunchCarbs = carbs !== null ? Math.round(carbs * 0.35) : null;
+    const lunchFat = fat !== null ? Math.round(fat * 0.35) : null;
+    const lunchFiber = fiber !== null ? Math.round(fiber * 0.35) : null;
 
     const studentPayload = {
-      name: (childData.name || 'Student').trim(),
+      name: (childData.name || '').trim(),
       student_code: studentCode,
-      gender: childData.gender || 'Male',
-      date_of_birth: childData.dateOfBirth || '2015-05-10',
-      blood_group: childData.bloodGroup || 'O+',
-      height_cm: parseFloat(childData.heightCm) || 135,
-      weight_kg: weight,
+      gender: childData.gender || null,
+      date_of_birth: childData.dateOfBirth || null,
+      blood_group: childData.bloodGroup ? childData.bloodGroup.trim().toUpperCase() : null,
+      height_cm: hasHeight ? parsedHeight : null,
+      weight_kg: hasWeight ? parsedWeight : null,
       roll_number: childData.rollNumber || null,
       school_id: schoolId,
       class_id: classId,
-      box_length: 20,
-      box_width: 15,
-      box_depth: 5,
-      box_volume: 750,
-      box_shape: 'RECTANGULAR',
-      box_compartments: 3,
+      box_length: null,
+      box_width: null,
+      box_depth: null,
+      box_volume: null,
+      box_shape: null,
+      box_compartments: null,
       daily_calories: calories,
       daily_protein: protein,
       daily_carbs: carbs,
@@ -427,9 +462,13 @@ export async function supabaseAddChild(parentId, childData) {
     await supabase.from('parent_student').insert([{
       parent_id: parentId,
       student_id: newStudent.id,
-      relationship: childData.relationship || 'MOTHER',
+      relationship: childData.relationship || null,
       is_primary: true
     }]);
+
+    const classNameFormatted = resolvedClass?.class_name
+      ? (resolvedClass.section ? `${resolvedClass.class_name} - ${resolvedClass.section}` : resolvedClass.class_name)
+      : null;
 
     return {
       id: newStudent.id,
@@ -442,18 +481,22 @@ export async function supabaseAddChild(parentId, childData) {
       heightCm: newStudent.height_cm,
       weightKg: newStudent.weight_kg,
       rollNumber: newStudent.roll_number,
-      className: childData.classCode || 'Grade 5 - B',
-      classCode: childData.classCode || 'CLS-6070',
+      className: classNameFormatted,
+      classCode: resolvedClass?.class_code || null,
       classId: newStudent.class_id,
-      studentClass: {
-        id: classId,
-        className: 'Grade 5',
-        classCode: childData.classCode || 'CLS-6070',
-        section: 'B',
-        teacherName: 'Class Teacher'
-      },
-      teacherName: 'Class Teacher',
-      relationship: childData.relationship || 'MOTHER',
+      schoolId: newStudent.school_id,
+      schoolName: resolvedClass?.school?.name || null,
+      teacherId: resolvedClass?.teacher?.id || null,
+      teacherEmail: resolvedClass?.teacher?.email || '',
+      studentClass: resolvedClass ? {
+        id: resolvedClass.id,
+        className: resolvedClass.class_name,
+        classCode: resolvedClass.class_code,
+        section: resolvedClass.section,
+        teacherName: resolvedClass.teacher?.name || null
+      } : null,
+      teacherName: resolvedClass?.teacher?.name || null,
+      relationship: childData.relationship || null,
       dailyTarget: {
         calories: newStudent.daily_calories,
         protein: newStudent.daily_protein,
@@ -536,37 +579,46 @@ export async function supabaseDeleteChild(childId, parentId) {
 export async function supabaseLinkClassCode(studentId, classCode) {
   try {
     const rawCode = (classCode || '').trim().toUpperCase();
-    const codes = (rawCode === 'CLS-6070' || rawCode === 'CLS-3214') ? ['CLS-6070', 'CLS-3214'] : [rawCode];
+    if (!rawCode) {
+      throw new Error('Please enter a classroom code.');
+    }
+
     const { data: cls, error: clsErr } = await supabase
       .from('classes')
-      .select('id, class_name, section, class_code')
-      .in('class_code', codes)
-      .order('id', { ascending: true })
-      .limit(1)
+      .select('id, class_name, section, class_code, school_id, school:schools(id, name), teacher:teacher_id(id, name, email)')
+      .eq('class_code', rawCode)
       .maybeSingle();
 
     if (clsErr || !cls) {
-      throw new Error('Invalid classroom code');
+      throw new Error(`Classroom code "${rawCode}" was not found. Please check with the teacher.`);
     }
+
+    const updateFields = { class_id: cls.id };
+    if (cls.school_id) updateFields.school_id = cls.school_id;
 
     const { data: updatedStudent, error } = await supabase
       .from('students')
-      .update({ class_id: cls.id })
+      .update(updateFields)
       .eq('id', studentId)
       .select()
       .single();
 
     if (error) throw error;
+    const formattedName = cls.section ? `${cls.class_name} - ${cls.section}` : cls.class_name;
     return {
       ...updatedStudent,
-      className: `${cls.class_name} - ${cls.section}`,
+      className: formattedName,
       classCode: cls.class_code,
+      schoolId: cls.school_id || updatedStudent.school_id || null,
+      schoolName: cls.school?.name || null,
+      teacherId: cls.teacher?.id || null,
+      teacherName: cls.teacher?.name || null,
       studentClass: {
         id: cls.id,
         className: cls.class_name,
         classCode: cls.class_code,
         section: cls.section,
-        teacherName: 'Class Teacher'
+        teacherName: cls.teacher?.name || null
       }
     };
   } catch (err) {
@@ -1777,16 +1829,26 @@ export async function supabaseGetStudentInsights(studentId) {
       .eq('id', studentId)
       .maybeSingle();
 
-    const name = student?.name || 'Child';
-    const targetProt = student?.lunch_protein || 20;
+    const hasBox = student?.box_volume && Number(student.box_volume) > 0;
+    const hasCal = student?.lunch_calories && Number(student.lunch_calories) > 0;
+    const hasProt = student?.lunch_protein && Number(student.lunch_protein) > 0;
+    const insights = [];
+    if (hasCal || hasProt) {
+      insights.push(
+        `Lunch target: ${hasCal ? `${student.lunch_calories} kcal` : 'calories not set'}${hasProt ? ` and ${student.lunch_protein}g protein` : ''}.`
+      );
+    } else {
+      insights.push('Add your child’s height and weight in Child Profiles to calculate personalized lunch targets.');
+    }
 
     return {
-      capacityRecommendation: `Optimal volume container (~${student?.box_volume || 750} ml) fits required portion sizes comfortably.`,
-      compartmentRecommendation: '3-compartment layout provides ideal separation for main entrée, veggies, and snack portion.',
-      nutritionalInsights: [
-        `Target lunch goal is ${targetProt}g protein and ${student?.lunch_calories || 500} kcal.`,
-        'Consistent clearance across home-packed meals shows positive dietary acceptance.'
-      ]
+      capacityRecommendation: hasBox
+        ? `Saved lunchbox volume: ${Math.round(Number(student.box_volume))} ml.`
+        : 'Add a lunchbox in My Lunchboxes for more accurate portion guidance.',
+      compartmentRecommendation: hasBox
+        ? 'Separate compartments help keep mains, fruits, and sides fresh until lunch.'
+        : 'Tip: A 3-compartment container helps separate mains, fruits, and snacks.',
+      nutritionalInsights: insights
     };
   } catch (err) {
     return null;

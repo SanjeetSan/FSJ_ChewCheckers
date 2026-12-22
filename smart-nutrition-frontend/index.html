@@ -219,7 +219,7 @@
               <p class="auth-otp-subtitle">
                 Enter the 6-digit verification code sent to
                 <span class="otp-recipient-pill">
-                  <strong id="otpTargetEmailText">user@kce.ac.in</strong>
+                  <strong id="otpTargetEmailText">your email</strong>
                   <button type="button" class="btn-edit-target-email" id="btnEditTargetEmail" title="Change email">
                     <i class="fa-solid fa-pen-to-square"></i>
                   </button>
@@ -228,8 +228,8 @@
 
               <!-- Spam Folder Notice -->
               <div class="auth-otp-notice">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-                <span><strong>Important:</strong> Automated emails often land in your <strong>Spam or Junk folder</strong>. Please check there first before clicking Resend Code.</span>
+                <i class="fa-solid fa-circle-info"></i>
+                <span>Don't see the email? Check your <strong>Spam or Junk</strong> folder before requesting a new code.</span>
               </div>
 
               <!-- 6 Individual Digit Inputs -->
@@ -309,7 +309,7 @@
                 <i class="fa-solid fa-id-card"></i> <span>Child Profiles</span>
               </button>
               <button class="sub-nav-link-btn" id="btnSubLunchboxPresets" data-pane="parent-children" data-filter="presets">
-                <i class="fa-solid fa-boxes-stacked"></i> <span>Lunchbox Presets</span>
+                <i class="fa-solid fa-boxes-stacked"></i> <span>My Lunchboxes</span>
               </button>
             </div>
           </div>
@@ -418,58 +418,61 @@
             <div class="onboarding-hero">
               <div class="onboarding-hero-icon" style="color:var(--primary); font-size:2rem;"><i class="fa-solid fa-child"></i></div>
               <h3 style="font-size:1.5rem; font-weight:800; font-family:'Outfit', sans-serif; color:var(--text-primary); margin:0.5rem 0 0.25rem 0;">Create Child Profile</h3>
-              <p style="color:var(--text-secondary); max-width:600px; margin:0 auto; font-size:0.875rem;">
-                Step 1 of 3: Build a personalized child profile to calculate daily nutrition targets and monitor school lunch progress.
+              <p id="obWelcomeText" style="color:var(--text-secondary); max-width:600px; margin:0 auto; font-size:0.875rem;">
+                Step 1 of 3: Add your child's basic details to calculate personalized nutrition targets. You can link a classroom in Step 2.
               </p>
             </div>
-            <form id="onboardingChildForm" style="max-width:700px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:1.25rem;">
+            <form id="onboardingChildForm" style="max-width:700px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:1.15rem;">
               <div class="form-group" style="grid-column: span 2;">
                 <label class="form-label" for="obChildName">Full Name *</label>
-                <input type="text" id="obChildName" class="form-input" placeholder="e.g. Rahul Sharma" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="obChildRoll">Roll Number / Student ID</label>
-                <input type="text" id="obChildRoll" class="form-input" placeholder="e.g. ROLL-24">
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="obChildGender">Gender</label>
-                <select id="obChildGender" class="form-input">
-                  <option value="Male">Male</option>
-                  <option value="Female">Female</option>
-                  <option value="Other">Other</option>
-                </select>
+                <input type="text" id="obChildName" class="form-input" placeholder="Enter your child's full name" required>
               </div>
               <div class="form-group">
                 <label class="form-label" for="obChildDob">Date of Birth *</label>
                 <input type="date" id="obChildDob" class="form-input" required>
+                <small id="obChildAgePreview" style="color:var(--primary); font-weight:600; display:none; margin-top:0.25rem;"></small>
               </div>
               <div class="form-group">
-                <label class="form-label" for="obChildBlood">Blood Group</label>
-                <input type="text" id="obChildBlood" class="form-input" placeholder="e.g. O+">
+                <label class="form-label" for="obChildGender">Gender (optional)</label>
+                <select id="obChildGender" class="form-input">
+                  <option value="">Select gender</option>
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                  <option value="Other">Other</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
               </div>
               <div class="form-group">
                 <label class="form-label" for="obChildHeight">Height (cm) *</label>
-                <input type="number" step="0.1" id="obChildHeight" class="form-input" placeholder="e.g. 132.5" required>
+                <input type="number" step="0.1" min="40" max="220" id="obChildHeight" class="form-input" placeholder="e.g. 132.5" required>
               </div>
               <div class="form-group">
                 <label class="form-label" for="obChildWeight">Weight (kg) *</label>
-                <input type="number" step="0.1" id="obChildWeight" class="form-input" placeholder="e.g. 28.4" required>
+                <input type="number" step="0.1" min="5" max="150" id="obChildWeight" class="form-input" placeholder="e.g. 28.4" required>
               </div>
               <div class="form-group">
-                <label class="form-label" for="obChildClass">Class Code *</label>
-                <input type="text" id="obChildClass" class="form-input" placeholder="e.g. CLS-6070" required>
-                <small style="color:var(--text-muted); display:block; margin-top:0.25rem;">Ask your teacher for the classroom code</small>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="obChildRelation">Your Relationship *</label>
-                <select id="obChildRelation" class="form-input" required>
+                <label class="form-label" for="obChildRelation">Your Relationship (optional)</label>
+                <select id="obChildRelation" class="form-input">
+                  <option value="">Select relationship</option>
                   <option value="MOTHER">Mother</option>
                   <option value="FATHER">Father</option>
                   <option value="GUARDIAN">Guardian</option>
                 </select>
               </div>
-              <div style="grid-column: span 2; margin-top:1rem;">
-                <button type="submit" class="btn-action-primary" style="width:100%; padding:0.85rem;"><i class="fa-solid fa-arrow-right"></i> Save & Proceed to Step 2</button>
+              <div class="form-group">
+                <label class="form-label" for="obChildRoll">Roll Number / Student ID (optional)</label>
+                <input type="text" id="obChildRoll" class="form-input" placeholder="Optional school roll number">
+              </div>
+              <div class="form-group" style="grid-column: span 2;">
+                <label class="form-label" for="obChildBlood">Blood Group (optional)</label>
+                <input type="text" id="obChildBlood" class="form-input" placeholder="Optional (only for school emergency reference)">
+                <small style="color:var(--text-muted); display:block; margin-top:0.35rem; line-height:1.4;">
+                  <i class="fa-solid fa-shield-halved" style="color:var(--primary);"></i>
+                  Date of birth, height, and weight are used solely to estimate age-appropriate nutrition targets. Sensitive fields like blood group and gender are optional.
+                </small>
+              </div>
+              <div style="grid-column: span 2; margin-top:0.5rem;">
+                <button type="submit" class="btn-action-primary" style="width:100%; padding:0.85rem;"><i class="fa-solid fa-arrow-right"></i> Save &amp; Continue to Step 2</button>
               </div>
             </form>
           </div>
@@ -480,16 +483,17 @@
               <div class="onboarding-hero-icon" style="color:var(--accent-amber); font-size:2rem;"><i class="fa-solid fa-key"></i></div>
               <h3 style="font-size:1.5rem; font-weight:800; font-family:'Outfit', sans-serif; color:var(--text-primary); margin:0.5rem 0 0.25rem 0;">Link Child to Classroom</h3>
               <p style="color:var(--text-secondary); max-width:600px; margin:0 auto; font-size:0.875rem;">
-                Step 2 of 3: Connect to your child's classroom. This links their profile to the class teacher to enable real-time lunch clearances.
+                Step 2 of 3: Enter the code shared by your child's teacher. School and teacher details are detected automatically once verified.
               </p>
             </div>
-            <form id="onboardingLinkClassForm" style="max-width:450px; margin:0 auto; display:flex; flex-direction:column; gap:1.25rem;">
+            <form id="onboardingLinkClassForm" style="max-width:450px; margin:0 auto; display:flex; flex-direction:column; gap:1rem;">
               <div class="form-group">
-                <label class="form-label" for="obClassCode" style="text-align:center;">Enter Classroom Code</label>
-                <input type="text" id="obClassCode" class="form-input" placeholder="e.g. CLS-6070" required style="text-align:center; font-weight:700; font-size:1.25rem; letter-spacing:1px; padding:0.75rem;">
-                <small style="color:var(--text-muted); display:block; text-align:center; margin-top:0.35rem;">Ask your child's teacher for their 6-character classroom code</small>
+                <label class="form-label" for="obClassCode" style="text-align:center;">Classroom Code</label>
+                <input type="text" id="obClassCode" class="form-input" placeholder="Enter classroom code" style="text-align:center; font-weight:700; font-size:1.2rem; letter-spacing:1px; padding:0.75rem; text-transform:uppercase;">
+                <small style="color:var(--text-muted); display:block; text-align:center; margin-top:0.35rem;">Needed for teacher lunch updates and direct messaging. You can connect later anytime.</small>
               </div>
-              <button type="submit" class="btn-action-primary" style="padding:0.85rem;"><i class="fa-solid fa-link"></i> Link & Proceed to Step 3</button>
+              <button type="submit" class="btn-action-primary" style="padding:0.85rem;"><i class="fa-solid fa-link"></i> Verify &amp; Link Classroom</button>
+              <button type="button" id="btnSkipClassLink" class="btn-action-secondary" style="padding:0.7rem; width:100%;">Skip &amp; connect later</button>
             </form>
           </div>
 
@@ -497,24 +501,24 @@
           <div id="parentOnboardingState4" class="card hidden" style="margin-bottom:1.75rem; padding:2rem; border-top:4px solid var(--primary-light);">
             <div class="onboarding-hero" style="background: linear-gradient(135deg, rgba(91, 80, 229, 0.06) 0%, rgba(91, 80, 229, 0.01) 100%); border-color: rgba(91, 80, 229, 0.1);">
               <div class="onboarding-hero-icon" style="color:var(--primary); font-size:2rem;"><i class="fa-solid fa-box-open"></i></div>
-              <h3 style="font-size:1.5rem; font-weight:800; font-family:'Outfit', sans-serif; color:var(--text-primary); margin:0.5rem 0 0.25rem 0;">Calibrate Lunchbox Profile</h3>
+              <h3 style="font-size:1.5rem; font-weight:800; font-family:'Outfit', sans-serif; color:var(--text-primary); margin:0.5rem 0 0.25rem 0;">Set Up My Lunchbox (Optional)</h3>
               <p style="color:var(--text-secondary); max-width:600px; margin:0 auto; font-size:0.875rem;">
-                Step 3 of 3: Calibrate your child's lunchbox dimensions to ensure accurate portion calculations and nutrient estimations.
+                Step 3 of 3: Measure the inside length, width, and depth of your container in centimetres so portion estimates are more accurate.
               </p>
             </div>
-            <form id="onboardingLunchboxForm" style="max-width:500px; margin:0 auto; display:flex; flex-direction:column; gap:1.25rem;">
+            <form id="onboardingLunchboxForm" style="max-width:500px; margin:0 auto; display:flex; flex-direction:column; gap:1.1rem;">
               <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:1rem;">
                 <div class="form-group">
                   <label class="form-label" for="lbLength">Length (cm)</label>
-                  <input type="number" step="0.1" id="lbLength" class="form-input" placeholder="e.g. 15.0" required>
+                  <input type="number" step="0.1" id="lbLength" class="form-input" placeholder="e.g. 18.0" required>
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="lbWidth">Width (cm)</label>
-                  <input type="number" step="0.1" id="lbWidth" class="form-input" placeholder="e.g. 15.0" required>
+                  <input type="number" step="0.1" id="lbWidth" class="form-input" placeholder="e.g. 13.0" required>
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="lbDepth">Depth (cm)</label>
-                  <input type="number" step="0.1" id="lbDepth" class="form-input" placeholder="e.g. 5.5" required>
+                  <input type="number" step="0.1" id="lbDepth" class="form-input" placeholder="e.g. 5.0" required>
                 </div>
               </div>
               <div class="form-group">
@@ -530,7 +534,8 @@
                   <option value="Triple Compartment">Triple Compartment</option>
                 </select>
               </div>
-              <button type="submit" class="btn-action-primary" style="padding:0.85rem; margin-top:0.5rem;"><i class="fa-solid fa-circle-check"></i> Complete Calibration & Launch Dashboard</button>
+              <button type="submit" class="btn-action-primary" style="padding:0.85rem; margin-top:0.25rem;"><i class="fa-solid fa-circle-check"></i> Save &amp; Open Dashboard</button>
+              <button type="button" id="btnSkipLunchbox" class="btn-action-secondary" style="padding:0.7rem; width:100%;">Skip for now</button>
             </form>
           </div>
 
@@ -790,9 +795,13 @@
               <div id="childrenPresetChildTabs" class="presets-child-segmented-bar" style="margin-bottom:0;"></div>
 
               <button class="btn-action-primary" id="btnChildrenAddPreset" style="height:38px; padding:0 16px; font-size:0.825rem; font-weight:700; border-radius:8px; display:inline-flex; align-items:center; gap:6px; margin-left:auto;">
-                <i class="fa-solid fa-plus"></i> Add Lunchbox Preset
+                <i class="fa-solid fa-plus"></i> Add Lunchbox
               </button>
             </div>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin:-0.5rem 0 1rem 0;">
+              <i class="fa-solid fa-ruler-combined" style="color:var(--primary); margin-right:0.35rem;"></i>
+              Optional: measure the inside length, width, and depth (cm) of containers you pack regularly for better portion estimates.
+            </p>
 
             <!-- Preset Cards Grid (with responsive columns and ghost add card) -->
             <div id="childrenPresetCardsGrid" class="preset-cards-grid">
@@ -807,16 +816,20 @@
         <div class="pane-container" id="pane-ai-scanner">
           <div class="card mb-3">
             <h3 style="font-size:1.15rem; margin-bottom:0.35rem;"><i class="fa-solid fa-camera" style="color:var(--primary)"></i> Scan Lunchbox Photo</h3>
-            <p style="color:var(--text-secondary); font-size:0.875rem; margin-bottom:1.5rem;">
-              Upload lunchbox photo to automatically detect food items, estimate portion sizes, and extract nutritional facts.
+            <p style="color:var(--text-secondary); font-size:0.875rem; margin-bottom:0.85rem;">
+              Upload a lunchbox photo to detect food items, review editable AI estimates, and log nutrition.
             </p>
+            <div style="background:rgba(99,102,241,0.06); border:1px solid rgba(99,102,241,0.18); border-radius:10px; padding:0.65rem 0.9rem; margin-bottom:1.25rem; font-size:0.78rem; color:var(--text-secondary); display:flex; align-items:flex-start; gap:0.55rem; line-height:1.45;">
+              <i class="fa-solid fa-lightbulb" style="color:var(--accent-amber); margin-top:2px; flex-shrink:0;"></i>
+              <span><strong>Photo tip:</strong> Capture from directly above in good lighting with the full open lunchbox visible. <strong>Note:</strong> AI nutrition values are estimates — always review and edit quantities before saving.</span>
+            </div>
 
             <!-- SCANNER STUDENT & AI CALIBRATION BAR -->
             <div id="scannerChildSelectorBar" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1.25rem; margin-bottom:1.5rem;">
               
               <!-- Child Selector Card -->
               <div style="background:var(--bg-page); padding:1rem 1.25rem; border-radius:var(--r-lg); border:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:center;">
-                <label style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; display:block; margin-bottom:0.45rem; letter-spacing:0.5px;">Active Student Profile</label>
+                <label style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; display:block; margin-bottom:0.45rem; letter-spacing:0.5px;">Child</label>
                 <div class="custom-child-dropdown" id="scannerCustomChildDropdown" style="min-width:0; width:100%;">
                   <button type="button" class="custom-child-dropdown-trigger" id="scannerCustomChildDropdownTrigger" aria-haspopup="listbox" aria-expanded="false" style="padding:0.5rem 0.85rem;">
                     <div class="custom-child-avatar" id="scannerCustomChildAvatar" style="width:30px; height:30px; font-size:0.8rem;">S</div>
@@ -834,9 +847,9 @@
               <!-- Lunchbox Preset Selector Card (Interactive Selection + AI Calibration) -->
               <div style="background:var(--bg-page); padding:1rem 1.25rem; border-radius:var(--r-lg); border:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:center;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
-                  <label style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin:0;">Lunchbox Preset</label>
-                  <button type="button" class="btn-action-outline" id="btnScannerAddNewPreset" title="Add new preset" style="padding:0.25rem 0.6rem; font-size:0.725rem; font-weight:700; color:var(--primary); border-color:var(--primary); border-radius:6px; display:inline-flex; align-items:center; gap:4px;">
-                    <i class="fa-solid fa-plus"></i> Add Preset
+                  <label style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin:0;">My Lunchbox (optional)</label>
+                  <button type="button" class="btn-action-outline" id="btnScannerAddNewPreset" title="Add new lunchbox" style="padding:0.25rem 0.6rem; font-size:0.725rem; font-weight:700; color:var(--primary); border-color:var(--primary); border-radius:6px; display:inline-flex; align-items:center; gap:4px;">
+                    <i class="fa-solid fa-plus"></i> Add Lunchbox
                   </button>
                 </div>
 
@@ -1204,7 +1217,7 @@
                   <div class="ai-child-submeta">
                     <span class="ai-meta-item"><i class="fa-solid fa-utensils" style="color:#38BDF8;"></i> <strong id="aiStripLunchStatus">Not Logged</strong></span>
                     <span class="ai-meta-divider">•</span>
-                    <span class="ai-meta-item"><i class="fa-solid fa-bullseye" style="color:#F59E0B;"></i> <strong id="aiStripTarget">500 kcal</strong></span>
+                    <span class="ai-meta-item"><i class="fa-solid fa-bullseye" style="color:#F59E0B;"></i> <strong id="aiStripTarget">Add child profile for targets</strong></span>
                     <span class="ai-meta-divider">•</span>
                     <span class="ai-meta-item"><i class="fa-solid fa-award" style="color:#10B981;"></i> <strong id="aiStripScore">Pending</strong></span>
                   </div>
@@ -2744,27 +2757,27 @@
 
       <form id="addChildForm">
         <div class="form-group">
-          <label class="form-label" for="childSchoolSelect">Select School</label>
-          <select id="childSchoolSelect" class="form-input" required>
-            <option value="" disabled selected>Loading schools...</option>
+          <label class="form-label" for="childSchoolSelect">School (optional — auto-detected from classroom code)</label>
+          <select id="childSchoolSelect" class="form-input">
+            <option value="">Auto-detect from classroom code</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="childNameInput">Child's Full Name</label>
-          <input type="text" id="childNameInput" class="form-input" placeholder="e.g. Mia Fernandes" required>
+          <label class="form-label" for="childNameInput">Child's Full Name *</label>
+          <input type="text" id="childNameInput" class="form-input" placeholder="Enter your child's full name" required>
         </div>
 
         <div class="grid-2-eq">
           <div class="form-group">
-            <label class="form-label" for="childAgeInput">Age</label>
-            <input type="number" id="childAgeInput" class="form-input" placeholder="e.g. 8" required>
+            <label class="form-label" for="childAgeInput">Age (years) *</label>
+            <input type="number" min="2" max="19" id="childAgeInput" class="form-input" placeholder="e.g. 8" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Gender</label>
-            <input type="hidden" id="childGenderSelect" value="Female">
+            <label class="form-label">Gender (optional)</label>
+            <input type="hidden" id="childGenderSelect" value="">
             <div class="gender-segmented-group" id="newChildGenderGroup">
-              <button type="button" class="gender-segment-btn active" data-gender="Female">
+              <button type="button" class="gender-segment-btn" data-gender="Female">
                 <i class="fa-solid fa-venus"></i> Female
               </button>
               <button type="button" class="gender-segment-btn" data-gender="Male">
@@ -2776,31 +2789,32 @@
 
         <div class="grid-2-eq">
           <div class="form-group">
-            <label class="form-label" for="childHeightInput">Height (cm)</label>
-            <input type="number" id="childHeightInput" class="form-input" placeholder="e.g. 128" required>
+            <label class="form-label" for="childHeightInput">Height (cm) *</label>
+            <input type="number" step="0.1" min="40" max="220" id="childHeightInput" class="form-input" placeholder="e.g. 128" required>
           </div>
           <div class="form-group">
-            <label class="form-label" for="childWeightInput">Weight (kg)</label>
-            <input type="number" id="childWeightInput" class="form-input" placeholder="e.g. 26" required>
+            <label class="form-label" for="childWeightInput">Weight (kg) *</label>
+            <input type="number" step="0.1" min="5" max="150" id="childWeightInput" class="form-input" placeholder="e.g. 26" required>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="childAllergiesInput">Food Allergies (if any)</label>
+          <label class="form-label" for="childAllergiesInput">Food Allergies (optional)</label>
           <input type="text" id="childAllergiesInput" class="form-input" placeholder="e.g. peanuts, dairy">
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="childMedicalInput">Medical Conditions (if any)</label>
-          <input type="text" id="childMedicalInput" class="form-input" placeholder="e.g. mild lactose intolerance">
+          <label class="form-label" for="childMedicalInput">Medical Conditions (optional)</label>
+          <input type="text" id="childMedicalInput" class="form-input" placeholder="Optional notes for meal guidance">
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="childSchoolInput">Class Code</label>
-          <input type="text" id="childSchoolInput" class="form-input" placeholder="e.g. CLS-6070" required>
+          <label class="form-label" for="childSchoolInput">Classroom Code (optional — can connect later)</label>
+          <input type="text" id="childSchoolInput" class="form-input" placeholder="Enter classroom code (optional)">
+          <small style="color:var(--text-muted); display:block; margin-top:0.25rem;">Leave blank if you don't have a teacher code yet.</small>
         </div>
 
-        <button type="submit" class="btn-submit-primary" style="margin-top:1rem;">Save & Continue</button>
+        <button type="submit" class="btn-submit-primary" style="margin-top:1rem;">Save Child Profile</button>
       </form>
     </div>
   </div>
