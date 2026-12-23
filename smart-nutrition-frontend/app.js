@@ -65,24 +65,26 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${day}/${month}/${year}`;
   }
 
-  // Safe Meal Time Formatting Utility (Guards against UTC midnight 05:30 AM IST bug)
-  function formatMealTime(dateInput, fallbackStr = 'Morning (Pre-meal)') {
-    if (!dateInput) return fallbackStr;
-    const str = String(dateInput).trim();
-    // Guard against pure date-only string "YYYY-MM-DD":
-    // Passing "YYYY-MM-DD" to new Date() parses as UTC midnight (00:00:00Z),
-    // which in Indian Standard Time (UTC+05:30) evaluates to 05:30 AM!
-    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-      return fallbackStr;
-    }
-    const d = new Date(str);
-    if (isNaN(d.getTime())) return fallbackStr;
-
-    // Guard against UTC midnight being converted to 05:30 AM in IST if no explicit time was provided
+  // Safe Meal Time Formatting Utility (Guards against UTC midnight 05:30 AM IST bug & naive ISO timestamps)
+  function parseTimestampUTC(dateInput) {
+    const str = String(dateInput || '').trim();
+    if (!str) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+    // If ISO string has a time component without timezone offset, treat as UTC
+    const normalized = (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(str))
+      ? str.replace(' ', 'T') + 'Z'
+      : str;
+    const d = new Date(normalized);
+    if (isNaN(d.getTime())) return null;
     if (d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && !str.includes(':')) {
-      return fallbackStr;
+      return null;
     }
+    return d;
+  }
 
+  function formatMealTime(dateInput, fallbackStr = 'Not recorded') {
+    const d = parseTimestampUTC(dateInput);
+    if (!d) return fallbackStr;
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
@@ -93,11 +95,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
       return `${formatDateDDMMYYYY(str)} • Pre-meal`;
     }
-    const d = new Date(str);
-    if (isNaN(d.getTime())) return fallbackStr;
-    if (d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && !str.includes(':')) {
-      return `${formatDateDDMMYYYY(str.slice(0, 10))} • Pre-meal`;
-    }
+    const d = parseTimestampUTC(dateInput);
+    if (!d) return fallbackStr;
     const dPart = formatDateDDMMYYYY(d);
     const tPart = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     return `${dPart} at ${tPart}`;
@@ -3308,10 +3307,13 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     }
 
     // Real latest meal & clearance status directly from state.meals (never read stale DOM text)
-    const studentMeals = (state.meals || []).filter(m => Number(m.studentId) === Number(child.id));
+    const studentMeals = (state.meals || []).filter(m => Number(m.studentId) === Number(child.id) && m.status !== 'MEAL_NOT_PACKED');
+    const todayISO = getLocalISOForDate(new Date());
     const sortedMeals = [...studentMeals].sort((a, b) => {
-      const da = String(a.mealDate || a.createdAt || '');
-      const db = String(b.mealDate || b.createdAt || '');
+      const da = String(a.mealDate || a.createdAt || '').slice(0, 10);
+      const db = String(b.mealDate || b.createdAt || '').slice(0, 10);
+      if (da === todayISO && db !== todayISO) return -1;
+      if (db === todayISO && da !== todayISO) return 1;
       if (db !== da) return db.localeCompare(da);
       return Number(b.id || 0) - Number(a.id || 0);
     });
@@ -3332,25 +3334,18 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       }
     }
 
-    // Real Nutrition Score calculation (Sync with Dashboard Nutrition Score Card)
+    // Real Nutrition Score from state.reports / verified meals (never read stale DOM text)
     if (elScore) {
-      const dashScoreEl = document.getElementById('dashNutritionScoreVal');
-      const dashScoreBadge = document.getElementById('dashNutritionClassificationBadge');
-      
-      if (dashScoreEl && dashScoreEl.textContent && dashScoreEl.textContent.trim() !== '' && !dashScoreEl.textContent.includes('--')) {
-        const val = dashScoreEl.textContent.trim();
-        const classification = dashScoreBadge ? ` (${dashScoreBadge.textContent.trim()})` : '';
-        elScore.textContent = `${val} / 100${classification}`;
-      } else if (state.reports && Array.isArray(state.reports) && state.reports.length > 0 && state.reports[0].score !== null && state.reports[0].score !== undefined) {
+      if (state.reports && Array.isArray(state.reports) && state.reports.length > 0 && state.reports[0].score !== null && state.reports[0].score !== undefined) {
         const scoreNum = Math.round(parseFloat(state.reports[0].score));
         const rawClass = state.reports[0].classification || '';
-        elScore.textContent = `${scoreNum} / 100${rawClass ? ` (${rawClass})` : ''}`;
+        elScore.textContent = `${scoreNum}/100${rawClass ? ` (${rawClass})` : ''}`;
       } else {
         const validMeals = studentMeals.filter(m => !isMealPendingReview(m));
         if (validMeals.length > 0) {
           const sum = validMeals.reduce((acc, m) => acc + (getEffectiveMealConsumption(m) || 0), 0);
           const avg = Math.round(sum / validMeals.length);
-          elScore.textContent = `${avg} / 100`;
+          elScore.textContent = `${avg}% avg eaten`;
         } else {
           elScore.textContent = 'Pending';
         }
@@ -4030,6 +4025,11 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     if (elParents) elParents.textContent = totalParents;
     if (elTeachers) elTeachers.textContent = totalTeachers;
     if (elAdmins) elAdmins.textContent = totalAdmins;
+
+    const elSubtitle = document.getElementById('adminUsersCountSubtitle');
+    if (elSubtitle) {
+      elSubtitle.textContent = `${totalUsers} total ${totalUsers === 1 ? 'account' : 'accounts'} · ${totalParents} parents · ${totalTeachers} teachers · ${totalAdmins} admins`;
+    }
 
     // FEATURE 1 & FEATURE 2: Role Filtering + Default Role Sorting + Search
     const roleFilterSelect = document.getElementById('adminUserRoleFilter');
@@ -10178,12 +10178,12 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       if (heroMealCompletion) heroMealCompletion.textContent = `${completionPct}% Meal Completion`;
       if (heroCompletionBar) heroCompletionBar.style.width = `${completionPct}%`;
 
-      // Dual Timestamps: Packed & Uploaded (Parent) vs Teacher Clearance Audit (Teacher)
+      // Dual Timestamps: Packed & Uploaded (Parent) vs Teacher Review (no hardcoded fake times)
       const uploadTs = todayMeal.created_at || todayMeal.createdAt || todayMeal.uploadedAt;
-      const formattedUploadTime = formatMealTime(uploadTs, 'Morning (Pre-meal)');
+      const formattedUploadTime = formatMealTime(uploadTs, 'Time not recorded');
 
-      const teacherAuditTs = todayMeal.teacherVerifiedAt || todayMeal.teacher_verified_at || todayMeal.verifiedAt;
-      const formattedAuditTime = formatMealTime(teacherAuditTs, '01:25 PM');
+      const teacherAuditTs = todayMeal.teacherVerifiedAt || todayMeal.teacher_verified_at || todayMeal.verifiedAt || todayMeal.updatedAt;
+      const formattedAuditTime = formatMealTime(teacherAuditTs, 'Time not recorded');
 
       const heroParentUploadTime = document.getElementById('heroParentUploadTime');
       const heroParentUploadWrap = document.getElementById('heroParentUploadWrap');
@@ -10201,10 +10201,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         heroTeacherVerifyWrap.style.display = 'inline-flex';
         if (isVerified) {
           heroTeacherVerifyWrap.className = 'hero-time-chip is-verified';
-          heroTeacherVerifyTime.textContent = `${formattedAuditTime} • Verified`;
+          heroTeacherVerifyTime.textContent = `${formattedAuditTime} · Verified`;
         } else {
           heroTeacherVerifyWrap.className = 'hero-time-chip is-pending';
-          heroTeacherVerifyTime.textContent = 'Pending Review (~01:00 PM)';
+          heroTeacherVerifyTime.textContent = 'Awaiting review';
         }
       }
 
@@ -10253,10 +10253,6 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     const isMonthly = state.chartFilter === 'monthly';
     const dayCount = isMonthly ? 30 : 7;
-    const snapCardTitle = document.querySelector('#parentWeeklySnapshotCard h3, .snapshot-title');
-    if (snapCardTitle) {
-      snapCardTitle.innerHTML = `<i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> ${isMonthly ? 'Monthly progress summary (30 days)' : 'Weekly progress summary (7 days)'}`;
-    }
     const offset = state.chartPeriodOffset || 0;
     const shiftDays = offset * dayCount;
 
@@ -10268,6 +10264,17 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     const startDateISO = getLocalISOForDate(startPeriodDate);
     const endDateISO = getLocalISOForDate(endPeriodDate);
+
+    const fmtShort = (d) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const expectedSchoolDays = isMonthly ? 20 : 5;
+    const snapTitleEl = document.getElementById('weeklyProgressTitle') || document.querySelector('.weekly-progress-title');
+    if (snapTitleEl) {
+      snapTitleEl.innerHTML = `<i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> ${isMonthly ? 'Monthly progress summary' : 'Weekly progress summary'}`;
+    }
+    const snapSubEl = document.getElementById('weeklyProgressSubtitle') || document.querySelector('.weekly-progress-subtitle');
+    if (snapSubEl) {
+      snapSubEl.textContent = `${fmtShort(startPeriodDate)} – ${fmtShort(endPeriodDate)} · ${dayCount}-day window (${expectedSchoolDays} school days expected) · Consumed averages`;
+    }
 
     // Filter meals STRICTLY to those logged within the active period window
     const periodMeals = validMeals.filter(m => {
@@ -10306,22 +10313,37 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         (m.overallConsumptionPercentage !== null && m.overallConsumptionPercentage > 0)
       ).length;
 
-      let periodProtSum = 0;
-      let periodCalSum = 0;
+      let periodProtEatenSum = 0;
+      let periodProtPackedSum = 0;
+      let periodCalEatenSum = 0;
+      let periodCalPackedSum = 0;
       let mealsWithNutrients = 0;
 
       periodMeals.forEach(m => {
         if (m.foodItems && m.foodItems.length > 0) {
-          mealsWithNutrients++;
+          let mProt = 0;
+          let mCal = 0;
           m.foodItems.forEach(f => {
-            periodProtSum += (parseFloat(f.proteinG) || 0);
-            periodCalSum += (parseFloat(f.calories) || 0);
+            mProt += (parseFloat(f.proteinG) || 0);
+            mCal += (parseFloat(f.calories) || 0);
           });
+          if (mProt > 0 || mCal > 0) {
+            mealsWithNutrients++;
+            const eatenPct = (m.overallConsumptionPercentage !== null && m.overallConsumptionPercentage !== undefined)
+              ? Math.max(0, Math.min(100, Number(m.overallConsumptionPercentage)))
+              : (m.status === 'FULLY_CONSUMED' ? 100 : (m.status === 'PARTIALLY_CONSUMED' ? 50 : 0));
+            periodProtPackedSum += mProt;
+            periodCalPackedSum += mCal;
+            periodProtEatenSum += mProt * (eatenPct / 100);
+            periodCalEatenSum += mCal * (eatenPct / 100);
+          }
         }
       });
 
-      const avgProtNum = mealsWithNutrients > 0 ? Math.round(periodProtSum / mealsWithNutrients) : 0;
-      const avgCalNum = mealsWithNutrients > 0 ? Math.round(periodCalSum / mealsWithNutrients) : 0;
+      const avgProtNum = mealsWithNutrients > 0 ? Math.round((periodProtEatenSum / mealsWithNutrients) * 10) / 10 : 0;
+      const avgProtPackedNum = mealsWithNutrients > 0 ? Math.round((periodProtPackedSum / mealsWithNutrients) * 10) / 10 : 0;
+      const avgCalNum = mealsWithNutrients > 0 ? Math.round(periodCalEatenSum / mealsWithNutrients) : 0;
+      const avgCalPackedNum = mealsWithNutrients > 0 ? Math.round(periodCalPackedSum / mealsWithNutrients) : 0;
 
       let scoreNum = null;
       // 1. Check reports for this period
@@ -10340,8 +10362,8 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       }
 
       if (snapLunchesLogged) snapLunchesLogged.textContent = `${loggedCount}/${maxTarget}`;
-      if (snapAvgProtein) snapAvgProtein.textContent = avgProtNum > 0 ? `${avgProtNum}g` : `—`;
-      if (snapAvgCalories) snapAvgCalories.textContent = avgCalNum > 0 ? `${avgCalNum} kcal` : `—`;
+      if (snapAvgProtein) snapAvgProtein.textContent = avgProtPackedNum > 0 ? `${avgProtNum} g eaten (${avgProtPackedNum} g packed)` : `—`;
+      if (snapAvgCalories) snapAvgCalories.textContent = avgCalPackedNum > 0 ? `${avgCalNum} kcal eaten (${avgCalPackedNum} kcal packed)` : `—`;
       if (snapTeacherReviews) snapTeacherReviews.textContent = `${Math.min(loggedCount, reviewedCount)}/${loggedCount}`;
       if (snapNutritionScore) snapNutritionScore.textContent = scoreNum !== null ? `${scoreNum}/100` : `—`;
     }
