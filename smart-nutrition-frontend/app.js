@@ -2143,6 +2143,18 @@ document.addEventListener('DOMContentLoaded', () => {
           scrollDirectChatToBottom(false);
         });
       } else if (validPane === 'ai-assistant') {
+        const activeChild = state.selectedChild || (state.children && state.children.length > 0 ? state.children[0] : null);
+        if (activeChild && (!Array.isArray(state.meals) || state.meals.length === 0)) {
+          safeFetch(`/api/meals/student/${activeChild.id}`, {
+            headers: { 'Authorization': `Bearer ${state.token}` }
+          }).then(async (res) => {
+            if (res && res.ok) {
+              const fetched = await res.json();
+              state.meals = Array.isArray(fetched) ? fetched : [];
+              updateAiChildContextBadge();
+            }
+          }).catch(() => {});
+        }
         updateAiChildContextBadge();
         updateUserProfileUI();
       } else if (validPane === 'settings') {
@@ -4028,7 +4040,8 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     const elSubtitle = document.getElementById('adminUsersCountSubtitle');
     if (elSubtitle) {
-      elSubtitle.textContent = `${totalUsers} total ${totalUsers === 1 ? 'account' : 'accounts'} · ${totalParents} parents · ${totalTeachers} teachers · ${totalAdmins} admins`;
+      const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      elSubtitle.textContent = `${plural(totalUsers, 'account', 'accounts')} · ${plural(totalParents, 'parent', 'parents')} · ${plural(totalTeachers, 'teacher', 'teachers')} · ${plural(totalAdmins, 'admin', 'admins')}`;
     }
 
     // FEATURE 1 & FEATURE 2: Role Filtering + Default Role Sorting + Search
@@ -10041,6 +10054,8 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     } catch(e) {
       console.error("Failed to load meals:", e);
     }
+    state.meals = Array.isArray(meals) ? meals : [];
+    state.reports = Array.isArray(reports) ? reports : [];
 
     let insightsData = null;
     try {
@@ -10058,6 +10073,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     try { updateRecentScanHistory(meals); } catch(e) { console.error("Error in updateRecentScanHistory:", e); }
     try { updateLeftoverHistory(meals, reports, insightsData); } catch(e) { console.error("Error in updateLeftoverHistory:", e); }
     try { updateAiInsights(insightsData, child, meals, targets); } catch(e) { console.error("Error in updateAiInsights:", e); }
+    try { updateAiChildContextBadge(); } catch(e) { console.error("Error in updateAiChildContextBadge:", e); }
   }
 
   function updateSummaryCards(reports, meals, targets, child) {
@@ -11334,6 +11350,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     } catch(e) {
       console.error("Failed to load meals in loadParentReports:", e);
     }
+    state.meals = Array.isArray(meals) ? meals : [];
 
     let reports = [];
     try {
@@ -11344,6 +11361,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     } catch(e) {
       console.error("Failed to load reports in loadParentReports:", e);
     }
+    state.reports = Array.isArray(reports) ? reports : [];
 
     let insightsData = null;
     try {
@@ -11398,29 +11416,29 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       }
     }
 
-    // Populate Timestamps & Audit Status (Packed by Parent vs Teacher Clearance Audit)
+    // Populate Timestamps & Review Status (uses same timestamp source as dashboard and teacher report — no fake 01:25 PM fallback)
     const uploadRaw = meal.created_at || meal.createdAt || meal.uploadedAt;
     const isTeacherVerified = (meal.status === 'FULLY_CONSUMED' || meal.status === 'PARTIALLY_CONSUMED' || (meal.overallConsumptionPercentage !== null && meal.overallConsumptionPercentage > 0));
-    const auditRaw = meal.teacherVerifiedAt || meal.teacher_verified_at || meal.verifiedAt;
+    const auditRaw = meal.teacherVerifiedAt || meal.teacher_verified_at || meal.verifiedAt || meal.updatedAt;
 
     const elUploadTs = document.getElementById('detailUploadTimestamp');
     if (elUploadTs) {
-      elUploadTs.textContent = formatMealDateTime(uploadRaw, meal.mealDate ? `${formatDateDDMMYYYY(meal.mealDate)} • Pre-meal` : 'Morning (Pre-meal)');
+      elUploadTs.textContent = formatMealDateTime(uploadRaw, meal.mealDate ? `${formatDateDDMMYYYY(meal.mealDate)} · Pre-meal` : 'Time not recorded');
     }
 
     const elAuditTs = document.getElementById('detailTeacherAuditTimestamp');
     const elAuditIcon = document.getElementById('detailTeacherAuditIcon');
     if (elAuditTs) {
       if (isTeacherVerified) {
-        const auditTimeStr = formatMealDateTime(auditRaw, meal.mealDate ? `${formatDateDDMMYYYY(meal.mealDate)} at 01:25 PM` : '01:25 PM');
-        elAuditTs.innerHTML = `${auditTimeStr} <span style="display:inline-block; margin-left:0.35rem; font-size:0.72rem; font-weight:700; color:var(--accent-green); background:rgba(16,185,129,0.1); padding:0.15rem 0.45rem; border-radius:999px;">• Verified</span>`;
+        const auditTimeStr = formatMealDateTime(auditRaw, meal.mealDate ? `${formatDateDDMMYYYY(meal.mealDate)} · Time not recorded` : 'Time not recorded');
+        elAuditTs.innerHTML = `${auditTimeStr} <span style="display:inline-block; margin-left:0.35rem; font-size:0.72rem; font-weight:700; color:var(--accent-green); background:rgba(16,185,129,0.1); padding:0.15rem 0.45rem; border-radius:999px;">Verified</span>`;
         if (elAuditIcon) {
           elAuditIcon.style.background = 'rgba(16,185,129,0.12)';
           elAuditIcon.style.color = 'var(--accent-green)';
           elAuditIcon.innerHTML = '<i class="fa-solid fa-clipboard-check"></i>';
         }
       } else {
-        elAuditTs.innerHTML = `<span style="color:var(--accent-amber); font-weight:600;">Pending Review <span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal;">(Awaiting lunchtime audit)</span></span>`;
+        elAuditTs.innerHTML = `<span style="color:var(--accent-amber); font-weight:600;">Awaiting review</span>`;
         if (elAuditIcon) {
           elAuditIcon.style.background = 'rgba(245,158,11,0.12)';
           elAuditIcon.style.color = 'var(--accent-amber)';
