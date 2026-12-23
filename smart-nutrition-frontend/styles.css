@@ -10953,3 +10953,219 @@ body.dark-theme .attention-student-actions {
 
 
 
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   UX AUDIT CLEANUP: COLLAPSIBLE MOBILE SIDEBAR & RESPONSIVE LAYOUT
+   ═══════════════════════════════════════════════════════════════════ */
+.sidebar-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.topbar-titles {
+  min-width: 0;
+}
+
+.topbar-titles h2,
+.topbar-titles span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.mobile-menu-toggle,
+.sidebar-close-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 1rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mobile-menu-toggle:hover,
+.sidebar-close-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 49;
+}
+
+body.mobile-sidebar-open .sidebar-backdrop {
+  display: block;
+}
+
+/* Focus-visible accessibility */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .mobile-menu-toggle,
+  .sidebar-close-btn {
+    display: inline-flex;
+  }
+
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+    width: min(272px, 84vw);
+    min-width: min(272px, 84vw);
+    max-width: 84vw;
+    z-index: 60;
+  }
+
+  body.mobile-sidebar-open .sidebar {
+    transform: translateX(0);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+  }
+
+  body.mobile-sidebar-open {
+    overflow: hidden;
+  }
+
+  .main-workspace {
+    margin-left: 0 !important;
+    max-width: 100vw !important;
+    width: 100% !important;
+  }
+
+  .topbar-header {
+    padding: 0 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .topbar-titles h2 {
+    font-size: 1rem !important;
+  }
+
+  .topbar-titles span {
+    font-size: 0.72rem !important;
+  }
+
+  .user-profile-meta {
+    display: none;
+  }
+
+  .pane-container {
+    padding: 0.85rem !important;
+    max-width: 100vw;
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+
+  .teacher-header-bar,
+  .teacher-hero-controls,
+  .teacher-controls-row,
+  .teacher-action-bar,
+  .teacher-date-controls,
+  .teacher-roster-toolbar,
+  .teacher-filters-bar,
+  .reports-toolbar,
+  .admin-filters-row {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+    max-width: 100% !important;
+  }
+
+  .teacher-filter-chip,
+  .triage-filter-pill {
+    flex: 0 1 auto;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+
+  .table-responsive,
+  .table-container,
+  .roster-table-wrap,
+  .reports-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .teacher-kpi-grid,
+  .reports-kpi-grid,
+  .admin-kpi-grid,
+  .parent-kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important;
+    gap: 0.65rem !important;
+  }
+
+  .teacher-bento-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.85rem !important;
+  }
+
+  .card {
+    padding: 0.9rem !important;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .modal-card {
+    width: calc(100vw - 1.25rem) !important;
+    max-width: 96vw !important;
+    max-height: 92vh !important;
+    overflow-y: auto !important;
+  }
+
+  .custom-child-dropdown {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .admin-search-input {
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar-titles span {
+    display: none;
+  }
+
+  .pane-container {
+    padding: 0.65rem !important;
+  }
+
+  .teacher-kpi-grid,
+  .reports-kpi-grid,
+  .admin-kpi-grid,
+  .parent-kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
