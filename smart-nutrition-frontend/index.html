@@ -8,7 +8,7 @@
 
   <!-- Instant Auth Check (Eliminates page reload flash/glitch) -->
   <script>
-    if (localStorage.getItem('chewchecker_access_token') && localStorage.getItem('chewchecker_user_data')) {
+    if (sessionStorage.getItem('chewchecker_access_token') && sessionStorage.getItem('chewchecker_user_data')) {
       document.documentElement.classList.add('is-logged-in');
     }
   </script>
@@ -451,8 +451,8 @@
                 <input type="number" step="0.1" min="5" max="150" id="obChildWeight" class="form-input" placeholder="e.g. 28.4" required>
               </div>
               <div class="form-group">
-                <label class="form-label" for="obChildRelation">Your Relationship (optional)</label>
-                <select id="obChildRelation" class="form-input">
+                <label class="form-label" for="obChildRelation">Your Relationship *</label>
+                <select id="obChildRelation" class="form-input" required>
                   <option value="">Select relationship</option>
                   <option value="MOTHER">Mother</option>
                   <option value="FATHER">Father</option>
@@ -1349,7 +1349,7 @@
 
                 <div class="form-group">
                   <label class="form-label" for="obTeacherAcademicYear">Academic Year *</label>
-                  <input type="text" id="obTeacherAcademicYear" class="form-input" value="2025-2026" required>
+                  <input type="text" id="obTeacherAcademicYear" class="form-input" placeholder="e.g. 2026-2027" required>
                 </div>
 
                 <div class="form-group">
@@ -2797,6 +2797,16 @@
             <label class="form-label" for="childWeightInput">Weight (kg) *</label>
             <input type="number" step="0.1" min="5" max="150" id="childWeightInput" class="form-input" placeholder="e.g. 26" required>
           </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="childRelationSelect">Your Relationship *</label>
+          <select id="childRelationSelect" class="form-input" required>
+            <option value="">Select relationship</option>
+            <option value="MOTHER">Mother</option>
+            <option value="FATHER">Father</option>
+            <option value="GUARDIAN">Guardian</option>
+          </select>
         </div>
 
         <div class="form-group">

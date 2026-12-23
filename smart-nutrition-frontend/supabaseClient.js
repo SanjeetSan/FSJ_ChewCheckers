@@ -377,9 +377,41 @@ export async function supabaseGetParentChildren(parentId) {
  * Add Child for Parent
  */
 export async function supabaseAddChild(parentId, childData) {
+  let createdStudentId = null;
   try {
     if (!parentId) {
       throw new Error('Authentication required to register a child profile.');
+    }
+
+    const cleanName = (childData.name || '').trim();
+    if (!cleanName) {
+      throw new Error("Child's full name is required.");
+    }
+
+    // Explicit relationship selection required by parent_student NOT NULL schema
+    const cleanRelationship = (childData.relationship || '').trim().toUpperCase();
+    const allowedRelationships = ['MOTHER', 'FATHER', 'GUARDIAN'];
+    if (!cleanRelationship || !allowedRelationships.includes(cleanRelationship)) {
+      throw new Error('Please select your relationship to the child (Mother, Father, or Guardian).');
+    }
+
+    // Prevent duplicate child creation for the same parent on retry
+    if (childData.dateOfBirth) {
+      const { data: existingLinks, error: dupErr } = await supabase
+        .from('parent_student')
+        .select('student:students(id, name, date_of_birth, student_code)')
+        .eq('parent_id', parentId);
+      if (!dupErr && Array.isArray(existingLinks)) {
+        const duplicate = existingLinks.find(row => {
+          const st = row.student;
+          return st &&
+            (st.name || '').trim().toLowerCase() === cleanName.toLowerCase() &&
+            String(st.date_of_birth || '').slice(0, 10) === String(childData.dateOfBirth).slice(0, 10);
+        });
+        if (duplicate) {
+          throw new Error(`A profile for "${cleanName}" with that date of birth already exists (${duplicate.student.student_code}).`);
+        }
+      }
     }
 
     let classId = null;
@@ -458,13 +490,26 @@ export async function supabaseAddChild(parentId, childData) {
       .single();
 
     if (sErr) throw sErr;
+    createdStudentId = newStudent.id;
 
-    await supabase.from('parent_student').insert([{
-      parent_id: parentId,
-      student_id: newStudent.id,
-      relationship: childData.relationship || null,
-      is_primary: true
-    }]);
+    // Insert parent_student link and verify BOTH succeed (rollback student if link fails)
+    const { data: linkRow, error: linkErr } = await supabase
+      .from('parent_student')
+      .insert([{
+        parent_id: parentId,
+        student_id: newStudent.id,
+        relationship: cleanRelationship,
+        is_primary: true
+      }])
+      .select()
+      .single();
+
+    if (linkErr || !linkRow) {
+      // Compensating rollback so no orphaned student record remains
+      await supabase.from('students').delete().eq('id', newStudent.id);
+      createdStudentId = null;
+      throw new Error(linkErr?.message || 'Failed to link child profile to your parent account. Please try again.');
+    }
 
     const classNameFormatted = resolvedClass?.class_name
       ? (resolvedClass.section ? `${resolvedClass.class_name} - ${resolvedClass.section}` : resolvedClass.class_name)
@@ -1178,13 +1223,44 @@ export async function supabaseGetTeacherClasses(teacherId) {
  */
 export async function supabaseCreateTeacherClass(teacherId, classData) {
   try {
-    const rawGrade = (classData.grade || classData.className || 'Grade 5').trim();
-    const rawSection = (classData.section || 'A').trim().toUpperCase();
-    const academicYear = classData.academicYear || '2025-2026';
-    const schoolId = classData.schoolId || 1;
+    const rawGrade = (classData.grade || classData.className || '').trim();
+    const rawSection = (classData.section || '').trim().toUpperCase();
+    if (!rawGrade || !rawSection) {
+      throw new Error('Grade and section are required to create a classroom.');
+    }
 
-    // Generate readable, unique class code like CLS-5A-4821 or CLS-4B
-    const cleanNum = rawGrade.replace(/\D/g, '') || '5';
+    // Dynamic academic year fallback (no hardcoded 2025-2026)
+    const now = new Date();
+    const y = now.getFullYear();
+    const defaultYear = now.getMonth() >= 3 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+    const academicYear = (classData.academicYear || defaultYear).trim();
+
+    // Resolve school by explicit schoolId OR live lookup/insert of entered schoolName (never silently default to schoolId=1)
+    let schoolId = classData.schoolId ? Number(classData.schoolId) : null;
+    const enteredSchoolName = (classData.schoolName || '').trim();
+    if (!schoolId && enteredSchoolName) {
+      const { data: existingSchool, error: findSchoolErr } = await supabase
+        .from('schools')
+        .select('id, name')
+        .ilike('name', enteredSchoolName)
+        .maybeSingle();
+      if (findSchoolErr) throw findSchoolErr;
+
+      if (existingSchool) {
+        schoolId = existingSchool.id;
+      } else {
+        const { data: createdSchool, error: createSchoolErr } = await supabase
+          .from('schools')
+          .insert([{ name: enteredSchoolName }])
+          .select('id, name')
+          .single();
+        if (createSchoolErr) throw createSchoolErr;
+        schoolId = createdSchool.id;
+      }
+    }
+
+    // Generate readable, unique class code like CLS-5A-4821
+    const cleanNum = rawGrade.replace(/\D/g, '') || rawGrade.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'C';
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const generatedCode = `CLS-${cleanNum}${rawSection}-${randomSuffix}`;
 

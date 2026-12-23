@@ -167,17 +167,17 @@ document.addEventListener('DOMContentLoaded', () => {
     gatewayUrl: (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_GATEWAY_URL)
       || (localStorage.getItem('chewchecker_gateway') && !localStorage.getItem('chewchecker_gateway').includes('loca.lt') ? localStorage.getItem('chewchecker_gateway') : null)
       || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8088' : DEFAULT_PROD_GATEWAY),
-    token: localStorage.getItem('chewchecker_access_token') || null,
-    user: JSON.parse(localStorage.getItem('chewchecker_user_data') || 'null'),
-    role: localStorage.getItem('chewchecker_current_role') || (JSON.parse(localStorage.getItem('chewchecker_user_data') || '{}').role) || null,
-    activePane: localStorage.getItem('chewchecker_active_pane') || null,
+    token: sessionStorage.getItem('chewchecker_access_token') || null,
+    user: JSON.parse(sessionStorage.getItem('chewchecker_user_data') || 'null'),
+    role: sessionStorage.getItem('chewchecker_current_role') || (JSON.parse(sessionStorage.getItem('chewchecker_user_data') || '{}').role) || null,
+    activePane: sessionStorage.getItem('chewchecker_active_pane') || null,
     selectedRegisterRole: 'PARENT',
     theme: localStorage.getItem('chewchecker_theme') || 'light',
 
     users: [],
     classes: [],
     activeClass: null,
-    children: JSON.parse(localStorage.getItem('chewchecker_children') || '[]'),
+    children: JSON.parse(sessionStorage.getItem('chewchecker_children') || '[]'),
     holidays: [],
     aiChatHistory: [],
 
@@ -273,8 +273,8 @@ document.addEventListener('DOMContentLoaded', () => {
       btnRecheckHealth.addEventListener('click', checkAllServicesHealth);
     }
 
-    const token = localStorage.getItem('chewchecker_access_token');
-    const storedUser = JSON.parse(localStorage.getItem('chewchecker_user_data') || 'null');
+    const token = sessionStorage.getItem('chewchecker_access_token');
+    const storedUser = JSON.parse(sessionStorage.getItem('chewchecker_user_data') || 'null');
 
     console.log("B", "ROLE BEFORE SHOWAPP", state.role);
 
@@ -659,7 +659,7 @@ document.addEventListener('DOMContentLoaded', () => {
             address: u.address !== undefined ? u.address : state.user.address,
             role: (u.role || state.user.role).toUpperCase()
           };
-          localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+          sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
 
           if (nameInput && u.name) nameInput.value = u.name;
           if (emailInput && u.email) emailInput.value = u.email;
@@ -934,7 +934,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mobileNumber: mobileVal,
         address: addressVal
       };
-      localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+      sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
 
       updateUserProfileUI();
 
@@ -1570,10 +1570,10 @@ document.addEventListener('DOMContentLoaded', () => {
         state.role = state.user.role;
         state.activePane = state.role === 'ADMIN' ? 'admin-users' : (state.role === 'TEACHER' ? 'teacher-roster' : 'parent-overview');
 
-        localStorage.setItem('chewchecker_access_token', state.token);
-        localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
-        localStorage.setItem('chewchecker_current_role', state.role);
-        localStorage.setItem('chewchecker_active_pane', state.activePane);
+        sessionStorage.setItem('chewchecker_access_token', state.token);
+        sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+        sessionStorage.setItem('chewchecker_current_role', state.role);
+        sessionStorage.setItem('chewchecker_active_pane', state.activePane);
 
         if (authRememberMe && authRememberMe.checked) {
           localStorage.setItem('chewchecker_remember_email', email);
@@ -1635,10 +1635,10 @@ document.addEventListener('DOMContentLoaded', () => {
       state.role = state.user.role;
       state.activePane = state.role === 'ADMIN' ? 'admin-users' : (state.role === 'TEACHER' ? 'teacher-roster' : 'parent-overview');
 
-      localStorage.setItem('chewchecker_access_token', state.token);
-      localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
-      localStorage.setItem('chewchecker_current_role', state.role);
-      localStorage.setItem('chewchecker_active_pane', state.activePane);
+      sessionStorage.setItem('chewchecker_access_token', state.token);
+      sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+      sessionStorage.setItem('chewchecker_current_role', state.role);
+      sessionStorage.setItem('chewchecker_active_pane', state.activePane);
 
       // Save or clear Remember Me email
       if (authRememberMe && authRememberMe.checked) {
@@ -1673,10 +1673,10 @@ document.addEventListener('DOMContentLoaded', () => {
         state.role = state.user.role;
         state.activePane = state.role === 'ADMIN' ? 'admin-users' : (state.role === 'TEACHER' ? 'teacher-roster' : 'parent-overview');
 
-        localStorage.setItem('chewchecker_access_token', state.token);
-        localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
-        localStorage.setItem('chewchecker_current_role', state.role);
-        localStorage.setItem('chewchecker_active_pane', state.activePane);
+        sessionStorage.setItem('chewchecker_access_token', state.token);
+        sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+        sessionStorage.setItem('chewchecker_current_role', state.role);
+        sessionStorage.setItem('chewchecker_active_pane', state.activePane);
 
         showToast(`Account created successfully! Welcome, ${state.user.name}!`, "success");
         showAppScreen();
@@ -1751,10 +1751,10 @@ document.addEventListener('DOMContentLoaded', () => {
     state.role = state.user.role;
     state.activePane = state.role === 'ADMIN' ? 'admin-users' : (state.role === 'TEACHER' ? 'teacher-roster' : 'parent-overview');
 
-    localStorage.setItem('chewchecker_access_token', state.token);
-    localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
-    localStorage.setItem('chewchecker_current_role', state.role);
-    localStorage.setItem('chewchecker_active_pane', state.activePane);
+    sessionStorage.setItem('chewchecker_access_token', state.token);
+    sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+    sessionStorage.setItem('chewchecker_current_role', state.role);
+    sessionStorage.setItem('chewchecker_active_pane', state.activePane);
 
     showToast(`Account Created in MySQL! Welcome to ChewCheckers, ${state.user.name}!`);
     showAppScreen();
@@ -1795,13 +1795,13 @@ document.addEventListener('DOMContentLoaded', () => {
     state.lastMsgCount = 0;
 
     // Clear persisted role/session keys
-    localStorage.removeItem('chewchecker_access_token');
-    localStorage.removeItem('chewchecker_user_data');
-    localStorage.removeItem('chewchecker_current_role');
-    localStorage.removeItem('chewchecker_active_pane');
-    localStorage.removeItem('chewchecker_children');
-    localStorage.removeItem('chewchecker_selected_child_id');
-    localStorage.removeItem('chewchecker_active_contact');
+    sessionStorage.removeItem('chewchecker_access_token');
+    sessionStorage.removeItem('chewchecker_user_data');
+    sessionStorage.removeItem('chewchecker_current_role');
+    sessionStorage.removeItem('chewchecker_active_pane');
+    sessionStorage.removeItem('chewchecker_children');
+    sessionStorage.removeItem('chewchecker_selected_child_id');
+    sessionStorage.removeItem('chewchecker_active_contact');
 
     // Clear sensitive role-specific DOM threads immediately
     ['directChatThread', 'chatContactsList', 'aiChatThread', 'childrenActiveProfileContainer', 'childrenPresetCardsGrid'].forEach(id => {
@@ -1842,12 +1842,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (authScreenElem) authScreenElem.style.display = 'none';
     if (appScreenElem) appScreenElem.classList.add('visible');
 
-    const sessionUser = state.user || JSON.parse(localStorage.getItem('chewchecker_user_data') || 'null');
-    const role = (sessionUser?.role || localStorage.getItem('chewchecker_current_role') || 'PARENT').toString().toUpperCase();
+    const sessionUser = state.user || JSON.parse(sessionStorage.getItem('chewchecker_user_data') || 'null');
+    const role = (sessionUser?.role || sessionStorage.getItem('chewchecker_current_role') || 'PARENT').toString().toUpperCase();
     
     state.user = sessionUser;
     state.role = role;
-    localStorage.setItem('chewchecker_current_role', role);
+    sessionStorage.setItem('chewchecker_current_role', role);
 
     const navParent = document.getElementById('navGroupParent');
     const navTeacher = document.getElementById('navGroupTeacher');
@@ -1870,11 +1870,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Ensure state token is restored from localStorage
     if (!state.token) {
-      state.token = localStorage.getItem('chewchecker_access_token');
+      state.token = sessionStorage.getItem('chewchecker_access_token');
     }
 
     // Determine target pane strictly validated by user role
-    const rawTargetPane = localStorage.getItem('chewchecker_active_pane') || state.activePane || 'parent-overview';
+    const rawTargetPane = sessionStorage.getItem('chewchecker_active_pane') || state.activePane || 'parent-overview';
     const targetPane = getValidPaneForRole(role, rawTargetPane);
 
     console.log("D", "TARGET PANE", targetPane);
@@ -2062,7 +2062,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     state.activePane = validPane;
-    localStorage.setItem('chewchecker_active_pane', validPane);
+    sessionStorage.setItem('chewchecker_active_pane', validPane);
 
     if (validPane === 'ai-assistant') {
       document.body.classList.add('is-ai-assistant-active');
@@ -2391,7 +2391,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch(e) {}
 
         // Ensure selectedChild strictly belongs to this parent's real children
-        const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+        const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
         let child = state.selectedChild;
         if (state.children && state.children.length > 0) {
           if (!child && savedChildId) {
@@ -2401,7 +2401,7 @@ document.addEventListener('DOMContentLoaded', () => {
             child = state.children[0];
           }
           state.selectedChild = child;
-          localStorage.setItem('chewchecker_selected_child_id', child.id);
+          sessionStorage.setItem('chewchecker_selected_child_id', child.id);
         } else {
           child = null;
         }
@@ -3669,6 +3669,12 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const allergies = (document.getElementById('childAllergiesInput')?.value || '').trim();
         const schoolIdRaw = (document.getElementById('childSchoolSelect')?.value || '').trim();
         const classCode = (document.getElementById('childSchoolInput')?.value || '').trim().toUpperCase();
+        const relationship = (document.getElementById('childRelationSelect')?.value || '').trim().toUpperCase();
+
+        if (!relationship) {
+          showToast("Please select your relationship to the child.", "error");
+          return;
+        }
 
         const dob = new Date();
         dob.setFullYear(dob.getFullYear() - age);
@@ -3684,7 +3690,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           bloodGroup: null,
           schoolId: schoolIdRaw ? Number(schoolIdRaw) : null,
           classCode: classCode || null,
-          relationship: null,
+          relationship: relationship,
           allergies: allergies
         };
 
@@ -5458,7 +5464,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
             const selected = state.children.find(c => c.id === childId);
             if (selected) {
               state.selectedChild = selected;
-              localStorage.setItem('chewchecker_selected_child_id', selected.id);
+              sessionStorage.setItem('chewchecker_selected_child_id', selected.id);
               if (scannerSelect) scannerSelect.value = selected.id;
               if (customDropdown) customDropdown.classList.remove('open');
               updateScannerChildSelector();
@@ -8536,8 +8542,8 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
                           stroke-dashoffset="${(213.6 * (1 - completionRate / 100)).toFixed(1)}" />
                 </svg>
                 <div class="radar-radial-label">
-                  <span class="radar-radial-value">${completionRate}%</span>
-                  <span class="radar-radial-sub">Cleared</span>
+                  <span class="radar-radial-value">${ratedCount > 0 ? `${completionRate}%` : '—'}</span>
+                  <span class="radar-radial-sub">${ratedCount > 0 ? 'Cleared' : 'No data'}</span>
                 </div>
               </div>
 
@@ -8545,10 +8551,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
                 <div class="radar-hero-title">
                   <span>Classroom Plate Clearance</span>
                   <span style="font-size:0.7rem; padding:1px 6px; border-radius:4px; background:rgba(255,255,255,0.06); color:var(--text-secondary); border:1px solid var(--border-subtle); font-weight:600;">
-                    ${completionRate >= 70 ? 'Optimal' : (completionRate >= 50 ? 'Moderate' : 'Needs Review')}
+                    ${ratedCount === 0 ? 'No data available' : (completionRate >= 70 ? 'Optimal' : (completionRate >= 50 ? 'Moderate' : 'Needs Review'))}
                   </span>
                 </div>
-                <div class="radar-hero-desc">Average classroom plate waste is <strong>${cappedWaste}%</strong> across all tracked meal sessions.</div>
+                <div class="radar-hero-desc">${ratedCount > 0 ? `Average classroom plate waste is <strong>${cappedWaste}%</strong> across ${ratedCount} tracked ${ratedCount === 1 ? 'session' : 'sessions'}.` : 'No verified meal records yet for this classroom.'}</div>
                 <div class="radar-stat-chips-row">
                   <span class="radar-stat-chip"><i class="fa-solid fa-utensils"></i> ${ratedCount} Logged</span>
                   <span class="radar-stat-chip"><i class="fa-solid fa-award"></i> ${cleanCount} Clean Plates</span>
@@ -9245,18 +9251,18 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       }
     } catch(e) {
       console.error("Failed to fetch students:", e);
-      state.children = JSON.parse(localStorage.getItem('chewchecker_children') || '[]');
+      state.children = JSON.parse(sessionStorage.getItem('chewchecker_children') || '[]');
     }
 
     if (state.children.length > 0) {
-      const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+      const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
       if (savedChildId) {
         state.selectedChild = state.children.find(c => c.id == savedChildId) || state.children[0];
       } else if (!state.selectedChild || !state.children.some(c => c.id === state.selectedChild.id)) {
         state.selectedChild = state.children[0];
       }
       if (state.selectedChild) {
-        localStorage.setItem('chewchecker_selected_child_id', state.selectedChild.id);
+        sessionStorage.setItem('chewchecker_selected_child_id', state.selectedChild.id);
       }
     }
 
@@ -9276,7 +9282,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const found = state.children.find(c => c.id == cid);
         if (found) {
           state.selectedChild = found;
-          localStorage.setItem('chewchecker_selected_child_id', cid);
+          sessionStorage.setItem('chewchecker_selected_child_id', cid);
           await updateParentDashboardFlow();
         }
       });
@@ -9419,6 +9425,13 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const btnQuickActionReports = document.getElementById('btnQuickActionReports');
     if (btnQuickActionReports) btnQuickActionReports.onclick = () => switchPane('leftover-tracker');
 
+    const obAcademicYearInput = document.getElementById('obTeacherAcademicYear');
+    if (obAcademicYearInput && !obAcademicYearInput.value.trim()) {
+      const now = new Date();
+      const y = now.getFullYear();
+      obAcademicYearInput.value = now.getMonth() >= 3 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+    }
+
     // Personalized welcome message in Step 1 + auto-calculated Age from DOB
     const obWelcomeText = document.getElementById('obWelcomeText');
     if (obWelcomeText && state.user?.name) {
@@ -9484,7 +9497,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
             await refreshParentChildren();
 
             state.selectedChild = state.children.find(c => c.id === newChild.id) || newChild;
-            localStorage.setItem('chewchecker_selected_child_id', state.selectedChild.id);
+            sessionStorage.setItem('chewchecker_selected_child_id', state.selectedChild.id);
 
             childForm.reset();
             if (obChildAgePreview) obChildAgePreview.style.display = 'none';
@@ -9726,7 +9739,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           const selected = state.children.find(c => c.id === childId);
           if (selected) {
             state.selectedChild = selected;
-            localStorage.setItem('chewchecker_selected_child_id', selected.id);
+            sessionStorage.setItem('chewchecker_selected_child_id', selected.id);
             selector.value = selected.id;
             if (customDropdown) customDropdown.classList.remove('open');
             await updateParentDashboardFlow();
@@ -9869,7 +9882,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const child = state.selectedChild || state.children[0];
     state.selectedChild = child;
     if (child && child.id) {
-      localStorage.setItem('chewchecker_selected_child_id', child.id);
+      sessionStorage.setItem('chewchecker_selected_child_id', child.id);
     }
 
     if (infoCard) {
@@ -10907,7 +10920,9 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     // Top 4 Actionable KPI Metric Cards
     if (elAvgClearance) {
-      elAvgClearance.innerHTML = verifiedMeals.length > 0 ? `<span>${avgClearance}%</span>` : '—';
+      elAvgClearance.innerHTML = verifiedMeals.length > 0
+        ? `<span>${avgClearance}%</span>`
+        : '<span style="font-size:0.85rem;">No data available</span>';
       elAvgClearance.style.color = verifiedMeals.length > 0 ? 'var(--accent-green)' : 'var(--text-muted)';
     }
     if (elAvgStatus) elAvgStatus.textContent = verifiedMeals.length > 0 ? 'Verified consumption rate' : 'Waiting for first meal evaluation';
@@ -10993,7 +11008,9 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     // Nutrition Quality Score Calculation
     const calScore = targetCal > 0 ? Math.min(100, Math.round((avgConsumedCal / targetCal) * 100)) : 80;
     const protScore = targetProt > 0 ? Math.min(100, Math.round((avgConsumedProt / targetProt) * 100)) : 80;
-    const compositeScore = Math.round((calScore * 0.45) + (protScore * 0.35) + ((avgClearance || 75) * 0.2));
+        const compositeScore = (sortedMeals.length > 0 && verifiedMeals.length > 0)
+          ? Math.round((calScore * 0.45) + (protScore * 0.35) + (avgClearance * 0.2))
+          : 0;
 
     const scoreBadge = document.getElementById('nutritionistScoreBadge');
     if (scoreBadge) {
@@ -11229,7 +11246,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           state.children = await res.json() || [];
         }
       } catch(e) {
-        state.children = JSON.parse(localStorage.getItem('chewchecker_children') || '[]');
+        state.children = JSON.parse(sessionStorage.getItem('chewchecker_children') || '[]');
       }
     }
 
@@ -11237,7 +11254,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       if (childId) {
         state.selectedChild = state.children.find(c => c.id == childId) || state.selectedChild || state.children[0];
       } else if (!state.selectedChild) {
-        const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+        const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
         if (savedChildId) {
           state.selectedChild = state.children.find(c => c.id == savedChildId) || state.children[0];
         } else {
@@ -11897,7 +11914,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           const fetchedStudents = await res.json() || [];
           state.children = fetchedStudents;
           state.linkedStudents = fetchedStudents;
-          localStorage.setItem('chewchecker_children', JSON.stringify(fetchedStudents));
+          sessionStorage.setItem('chewchecker_children', JSON.stringify(fetchedStudents));
         }
       } catch (e) {
         console.error("Error auto-fetching students in initChildrenModule:", e);
@@ -11934,7 +11951,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       countBadge.textContent = `${students.length} ${students.length === 1 ? 'Child' : 'Children'}`;
     }
 
-    const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+    const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
     const foundSaved = savedChildId ? students.find(s => s.id == savedChildId) : null;
     childrenModuleData.selectedStudentId = state.selectedChild?.id || foundSaved?.id || students[0].id;
 
@@ -11958,7 +11975,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       countText.textContent = `${students.length} ${students.length === 1 ? 'Registered Child' : 'Registered Children'}`;
     }
 
-    const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+    const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
     const foundSaved = savedChildId ? students.find(s => s.id == savedChildId) : null;
     childrenModuleData.selectedStudentId = state.selectedChild?.id || foundSaved?.id || students[0].id;
     const activeStudentId = childrenModuleData.selectedStudentId;
@@ -12102,7 +12119,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         if (found) {
           childrenModuleData.selectedStudentId = id;
           state.selectedChild = found;
-          localStorage.setItem('chewchecker_selected_child_id', id);
+          sessionStorage.setItem('chewchecker_selected_child_id', id);
           await renderChildrenSectionA();
           await renderChildrenSectionB();
           await updateScannerPresetDropdown(id);
@@ -12177,7 +12194,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       return;
     }
 
-    const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+    const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
     const foundSaved = savedChildId ? students.find(s => String(s.id) === String(savedChildId)) : null;
 
     // Priority: childrenModuleData.selectedStudentId -> state.selectedChild -> saved child -> first student
@@ -12211,7 +12228,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
               if (matched) {
                 childrenModuleData.selectedStudentId = matched.id;
                 state.selectedChild = matched;
-                localStorage.setItem('chewchecker_selected_child_id', String(matched.id));
+                sessionStorage.setItem('chewchecker_selected_child_id', String(matched.id));
                 await renderChildrenSectionB();
               }
             }
