@@ -2876,6 +2876,35 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function formatStatusLabel(raw) {
+    if (!raw) return '';
+    const str = String(raw).trim();
+    const map = {
+      'NEEDS_IMPROVEMENT': 'Needs improvement',
+      'MODERATELY_BALANCED': 'Moderately balanced',
+      'FULLY_BALANCED': 'Fully balanced',
+      'HIGHLY_BALANCED': 'Highly balanced',
+      'POOR': 'Needs improvement',
+      'FAIR': 'Fair',
+      'GOOD': 'Good',
+      'EXCELLENT': 'Excellent',
+      'PENDING_REVIEW': 'Awaiting review',
+      'PENDING_LEFTOVER_ANALYSIS': 'Awaiting review',
+      'PRE_MEAL_UPLOADED': 'Awaiting review',
+      'FULLY_CONSUMED': 'Fully eaten',
+      'PARTIALLY_CONSUMED': 'Partially eaten',
+      'MEAL_NOT_PACKED': 'No meal logged',
+      'EVALUATED': 'Reviewed'
+    };
+    const upper = str.toUpperCase();
+    if (map[upper]) return map[upper];
+    if (/^[A-Z0-9_]+$/.test(str) && str.includes('_')) {
+      const lower = str.toLowerCase().replace(/_/g, ' ');
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    }
+    return str;
+  }
+
   function buildAiStudentContext() {
     const child = state.selectedChild || (state.children && state.children.length > 0 ? state.children[0] : null);
 
@@ -2893,13 +2922,13 @@ document.addEventListener('DOMContentLoaded', () => {
       scoreText = `${val} / 100${badge}`;
     } else if (state.reports && Array.isArray(state.reports) && state.reports.length > 0 && state.reports[0].score !== null && state.reports[0].score !== undefined) {
       const scoreNum = Math.round(parseFloat(state.reports[0].score));
-      const rawClass = state.reports[0].classification || '';
+      const rawClass = formatStatusLabel(state.reports[0].classification || '');
       scoreText = `${scoreNum} / 100${rawClass ? ` (${rawClass})` : ''}`;
     }
 
     // Historical Score Trend & Leftover Pattern Extraction
     const scoreHistoryList = (state.reports && Array.isArray(state.reports))
-      ? state.reports.filter(r => r.score !== null).slice(0, 5).map(r => `${Math.round(r.score)}/100 (${r.classification || 'Evaluated'})`)
+      ? state.reports.filter(r => r.score !== null).slice(0, 5).map(r => `${Math.round(r.score)}/100 (${formatStatusLabel(r.classification || 'Evaluated')})`)
       : [];
 
     const lbType = child?.lunchboxType || state.lunchboxConfig?.type || 'Not configured';
@@ -3350,7 +3379,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     if (elScore) {
       if (state.reports && Array.isArray(state.reports) && state.reports.length > 0 && state.reports[0].score !== null && state.reports[0].score !== undefined) {
         const scoreNum = Math.round(parseFloat(state.reports[0].score));
-        const rawClass = state.reports[0].classification || '';
+        const rawClass = formatStatusLabel(state.reports[0].classification || '');
         elScore.textContent = `${scoreNum}/100${rawClass ? ` (${rawClass})` : ''}`;
       } else {
         const validMeals = studentMeals.filter(m => !isMealPendingReview(m));
@@ -8139,7 +8168,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const lastUpdatedElem = document.getElementById('teacherReportLastUpdated');
         if (lastUpdatedElem) {
           const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          lastUpdatedElem.textContent = `• Updated: ${nowStr}`;
+          lastUpdatedElem.textContent = `Updated: ${nowStr}`;
         }
 
         const classCodeElem = document.getElementById('teacherReportsClassCode');
