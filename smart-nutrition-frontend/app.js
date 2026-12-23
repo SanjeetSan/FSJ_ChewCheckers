@@ -2407,15 +2407,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const teacherName = (child && child.teacherName && child.teacherName !== 'N/A' && child.teacherName !== 'Class Teacher') ? child.teacherName : "Not assigned";
-        const teacherId = (child && child.teacherId) ? child.teacherId : 2;
+        const teacherId = (child && child.teacherId) ? child.teacherId : null;
         const childName = child ? child.name : '';
         const classInfo = child ? (child.className || child.classCode || '') : '';
 
         state.activeChatContact = {
           id: teacherId,
-          name: `${teacherName} (Class Teacher)`,
+          name: teacherId ? `${teacherName} (Class Teacher)` : "No teacher linked",
           role: "TEACHER",
-          subtitle: classInfo || (child ? (child.className || child.classCode || 'Grade 5 B') : "Grade 5 B")
+          subtitle: classInfo || "Link a classroom to message a teacher"
         };
       } else {
         // Show sidebar for Teachers (260px contacts sidebar + 1fr chat thread)
@@ -2540,7 +2540,7 @@ document.addEventListener('DOMContentLoaded', () => {
         chatContactTitle.textContent = "Broadcast to All Class Parents";
       } else if (state.activeChatContact.role === 'TEACHER') {
         const child = state.selectedChild || (state.children && state.children.length > 0 ? state.children[0] : null);
-        chatContactTitle.textContent = child ? (child.className || child.classCode || 'Grade 5 B') : "Grade 5 B";
+        chatContactTitle.textContent = child ? (child.className || child.classCode || 'No classroom linked') : 'No classroom linked';
       } else {
         chatContactTitle.textContent = "Direct Parent Conversation";
       }
@@ -10891,13 +10891,17 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     // 1. Active Child Context
     const child = state.selectedChild || (state.children && state.children.length > 0 ? state.children[0] : null);
+    const repAvatar = document.getElementById('reportsActiveChildAvatar');
+    const repName = document.getElementById('reportsActiveChildName');
+    const repClass = document.getElementById('reportsActiveChildClass');
     if (child) {
-      const repAvatar = document.getElementById('reportsActiveChildAvatar');
-      const repName = document.getElementById('reportsActiveChildName');
-      const repClass = document.getElementById('reportsActiveChildClass');
       if (repAvatar) repAvatar.textContent = (child.name || 'S').trim().charAt(0).toUpperCase();
       if (repName) repName.textContent = child.name;
       if (repClass) repClass.textContent = child.className ? `(${child.className})` : (child.classCode ? `(${child.classCode})` : '');
+    } else {
+      if (repAvatar) repAvatar.textContent = '—';
+      if (repName) repName.textContent = 'No child selected';
+      if (repClass) repClass.textContent = '';
     }
 
     if (!Array.isArray(meals)) meals = [];
