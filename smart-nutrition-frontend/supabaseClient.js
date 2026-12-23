@@ -885,14 +885,15 @@ export async function supabaseGetMealsForStudent(studentId) {
         leftoverPercentage: it.leftover_percentage || (it.consumption_percentage !== null && it.consumption_percentage !== undefined ? (100 - it.consumption_percentage) : 0)
       }));
 
+      const isPendingMeal = m.status === 'PRE_MEAL_UPLOADED' || m.status === 'PENDING_LEFTOVER_ANALYSIS';
       let overallCons = null;
-      if (items.length > 0) {
+      if (!isPendingMeal && items.length > 0) {
         const valid = items.filter(it => it.consumptionPercentage !== null && it.consumptionPercentage !== undefined);
         if (valid.length > 0) {
           overallCons = Math.round(valid.reduce((acc, it) => acc + Number(it.consumptionPercentage), 0) / valid.length);
         }
       }
-      if (overallCons === null) {
+      if (!isPendingMeal && overallCons === null) {
         if (m.status === 'FULLY_CONSUMED') overallCons = 100;
         else if (m.status === 'PARTIALLY_CONSUMED') overallCons = 50;
         else if (m.status === 'UNTOUCHED' || m.status === 'MISSED') overallCons = 0;
@@ -1774,14 +1775,15 @@ export async function supabaseGetClassMeals(classCode) {
 
     return (meals || []).map(m => {
       const items = m.meal_food_items || [];
+      const isPendingMeal = m.status === 'PRE_MEAL_UPLOADED' || m.status === 'PENDING_LEFTOVER_ANALYSIS';
       let overallCons = null;
-      if (items.length > 0) {
+      if (!isPendingMeal && items.length > 0) {
         const valid = items.filter(it => it.consumption_percentage !== null && it.consumption_percentage !== undefined);
         if (valid.length > 0) {
           overallCons = Math.round(valid.reduce((acc, it) => acc + Number(it.consumption_percentage), 0) / valid.length);
         }
       }
-      if (overallCons === null) {
+      if (!isPendingMeal && overallCons === null) {
         if (m.status === 'FULLY_CONSUMED') overallCons = 100;
         else if (m.status === 'PARTIALLY_CONSUMED') overallCons = 50;
       }

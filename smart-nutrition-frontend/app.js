@@ -2406,7 +2406,7 @@ document.addEventListener('DOMContentLoaded', () => {
           child = null;
         }
 
-        const teacherName = (child && child.teacherName && child.teacherName !== 'N/A' && child.teacherName !== 'Class Teacher') ? child.teacherName : "Padmesh T";
+        const teacherName = (child && child.teacherName && child.teacherName !== 'N/A' && child.teacherName !== 'Class Teacher') ? child.teacherName : "Not assigned";
         const teacherId = (child && child.teacherId) ? child.teacherId : 2;
         const childName = child ? child.name : '';
         const classInfo = child ? (child.className || child.classCode || '') : '';
@@ -6332,9 +6332,9 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const headerClassCode = document.getElementById('teacherHeaderClassCode');
     if (headerClassCode) headerClassCode.textContent = classCode;
     const headerTeacherName = document.getElementById('teacherHeaderTeacherName');
-    if (headerTeacherName) headerTeacherName.textContent = (state.user && state.user.name) ? state.user.name : "Padmesh T";
+    if (headerTeacherName) headerTeacherName.textContent = (state.user && state.user.name) ? state.user.name : "Teacher";
     const headerTeacherEmail = document.getElementById('teacherHeaderTeacherEmail');
-    if (headerTeacherEmail) headerTeacherEmail.textContent = (state.user && state.user.email) ? state.user.email : "padmesh.t@gmail.com";
+    if (headerTeacherEmail) headerTeacherEmail.textContent = (state.user && state.user.email) ? state.user.email : "";
 
     const pendingBody = document.getElementById('teacherPendingQueueBody');
 
@@ -6508,11 +6508,11 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
             `;
 
             if (meal.status === 'PENDING_LEFTOVER_ANALYSIS') {
-              statusBadge = `<span class="badge-status-attention"><i class="fa-solid fa-triangle-exclamation"></i> Photo Needed</span>`;
+              statusBadge = `<span class="badge-status-pending"><i class="fa-solid fa-clock"></i> Pending Review</span>`;
               actionCell = `
                 <div style="display:flex; justify-content:flex-end; gap:0.4rem; align-items:center;">
-                  <button class="btn-action-primary" onclick="openLeftoverModalForMeal(${meal.id})" style="padding:0.35rem 0.85rem; font-size:0.8rem; font-weight:600;">Upload Leftover Photo</button>
-                  <button class="btn-action-outline" onclick="openPortionChangeModal(${meal.id}, '${escapedName}', ${pendingPct})" style="padding:0.35rem 0.7rem; font-size:0.775rem;">Change %</button>
+                  <button class="btn-action-primary" onclick="openPortionChangeModal(${meal.id}, '${escapedName}', ${pendingPct})" style="padding:0.35rem 0.85rem; font-size:0.8rem; font-weight:600;">Review Meal</button>
+                  <button class="btn-action-outline" onclick="openLeftoverModalForMeal(${meal.id})" style="padding:0.35rem 0.7rem; font-size:0.775rem;">Optional Photo</button>
                 </div>
               `;
             }
@@ -6920,26 +6920,28 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           ? Math.round(Number(meal.overallConsumptionPercentage))
           : (validItemPcts.length > 0 ? Math.round(validItemPcts.reduce((acc, i) => acc + Number(i.consumptionPercentage), 0) / validItemPcts.length) : null);
 
-        if (meal.status === 'FULLY_CONSUMED' || pct === 100) {
+        if (isActionable) {
+          pct = null;
+          mealSummaryHTML = `
+            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal packed</strong> <span style="color:var(--text-muted); font-size:0.8rem; font-weight:500;">· Pending review</span></div>
+            <div style="font-size:0.75rem; margin-top:0.15rem;">${formatFoodItemList(items, meal.id)}</div>
+          `;
+          statusBadgeHTML = `<span class="badge-status-neutral"><i class="fa-solid fa-clock"></i> Pending Review</span>`;
+        } else if (meal.status === 'FULLY_CONSUMED' || pct === 100) {
           pct = 100;
           mealSummaryHTML = `
-            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal</strong> <span style="color:var(--text-muted); font-size:0.8rem;">· 100% eaten</span></div>
+            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal packed</strong> <span style="color:var(--text-muted); font-size:0.8rem;">· 100% eaten</span></div>
             <div style="font-size:0.75rem; margin-top:0.15rem;">${formatFoodItemList(items, meal.id)}</div>
           `;
           statusBadgeHTML = `<span class="badge-status-consumed"><i class="fa-solid fa-check"></i> Fully Consumed</span>`;
         } else if (meal.status === 'PARTIALLY_CONSUMED' || (pct !== null && pct !== undefined)) {
           const displayPct = pct !== null && pct !== undefined ? pct : 50;
+          const consumedKcal = Math.round(calcPacked * (displayPct / 100));
           mealSummaryHTML = `
-            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal</strong> <span style="color:var(--text-muted); font-size:0.8rem; font-weight:500;">· ${displayPct}% eaten</span></div>
+            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal packed</strong> <span style="color:var(--text-muted); font-size:0.8rem; font-weight:500;">· ${consumedKcal} kcal consumed (${displayPct}%)</span></div>
             <div style="font-size:0.75rem; margin-top:0.15rem;">${formatFoodItemList(items, meal.id)}</div>
           `;
           statusBadgeHTML = `<span class="badge-status-partial"><i class="fa-solid fa-chart-pie"></i> ${displayPct}% Consumed</span>`;
-        } else if (meal.status === 'PENDING_LEFTOVER_ANALYSIS') {
-          mealSummaryHTML = `
-            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal</strong> <span style="color:var(--accent-rose); font-size:0.8rem; font-weight:600;">· photo needed</span></div>
-            <div style="font-size:0.75rem; margin-top:0.15rem;">${formatFoodItemList(items, meal.id)}</div>
-          `;
-          statusBadgeHTML = `<span class="badge-status-attention"><i class="fa-solid fa-triangle-exclamation"></i> Photo Needed</span>`;
         } else {
           mealSummaryHTML = `
             <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal</strong> <span style="color:var(--text-muted); font-size:0.8rem;">· packed</span></div>
@@ -10854,6 +10856,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
   function getEffectiveMealConsumption(meal) {
     if (!meal) return null;
+    if (meal.status === 'PRE_MEAL_UPLOADED' || meal.status === 'PENDING_LEFTOVER_ANALYSIS') return null;
     if (meal.overallConsumptionPercentage !== null && meal.overallConsumptionPercentage !== undefined) {
       return Math.round(Number(meal.overallConsumptionPercentage));
     }
@@ -11078,9 +11081,14 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           const eatenPercent = getEffectiveMealConsumption(meal);
           const items = meal.foodItems || [];
           const foodNames = items.map(f => f.foodName).join(', ') || 'Lunchbox Meal';
-          const totalCal = Math.round(items.reduce((acc, f) => acc + (parseFloat(f.calories) || 0), 0)) || targetCal;
+          const packedCal = Math.round(items.reduce((acc, f) => acc + (parseFloat(f.calories) || 0), 0)) || targetCal || 0;
+          const consumedCal = (!isPending && eatenPercent !== null) ? Math.round(packedCal * (eatenPercent / 100)) : null;
           const totalProt = items.reduce((acc, f) => acc + (parseFloat(f.proteinG || f.protein) || 0), 0);
-          const protFormatted = totalProt > 0 ? (totalProt % 1 === 0 ? `${totalProt.toFixed(0)}g` : `${totalProt.toFixed(1)}g`) : '15g';
+          const consumedProt = (!isPending && eatenPercent !== null && totalProt > 0) ? (totalProt * (eatenPercent / 100)) : null;
+          const fmtG = (val) => (val % 1 === 0 ? `${val.toFixed(0)}g` : `${val.toFixed(1)}g`);
+          const protSummary = totalProt > 0
+            ? (consumedProt !== null ? `${fmtG(consumedProt)} / ${fmtG(totalProt)} protein` : `${fmtG(totalProt)} protein packed`)
+            : 'Protein —';
 
           let badgeMarkup = '';
           if (isPending || eatenPercent === null) {
@@ -11110,10 +11118,12 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
               </div>
               <div class="simplified-meal-stats" style="display:flex; align-items:center; gap:0.85rem; flex-wrap:wrap;">
                 <div class="simplified-meal-stat-item">
-                  <strong>${totalCal}</strong> kcal
+                  ${consumedCal !== null
+                    ? `<strong>${packedCal} kcal</strong> packed · <strong>${consumedCal} kcal</strong> consumed`
+                    : `<strong>${packedCal} kcal</strong> packed`}
                 </div>
                 <div class="simplified-meal-stat-item" style="color:#10B981;">
-                  <strong>${protFormatted}</strong> Protein
+                  <strong>${protSummary}</strong>
                 </div>
                 <div>
                   ${badgeMarkup}
