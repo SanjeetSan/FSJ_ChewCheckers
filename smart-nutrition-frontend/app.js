@@ -38,6 +38,8 @@ import {
   supabaseGetClassMeals,
   supabaseGetTeacherClassReport,
   supabaseGetStudentInsights,
+  supabaseGetSchools,
+  supabaseGetMealById,
   isValidEmailDomain
 } from './supabaseClient.js';
 
@@ -165,17 +167,17 @@ document.addEventListener('DOMContentLoaded', () => {
     gatewayUrl: (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_GATEWAY_URL)
       || (localStorage.getItem('chewchecker_gateway') && !localStorage.getItem('chewchecker_gateway').includes('loca.lt') ? localStorage.getItem('chewchecker_gateway') : null)
       || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:8088' : DEFAULT_PROD_GATEWAY),
-    token: localStorage.getItem('chewchecker_access_token') || null,
-    user: JSON.parse(localStorage.getItem('chewchecker_user_data') || 'null'),
-    role: localStorage.getItem('chewchecker_current_role') || (JSON.parse(localStorage.getItem('chewchecker_user_data') || '{}').role) || null,
-    activePane: localStorage.getItem('chewchecker_active_pane') || null,
+    token: sessionStorage.getItem('chewchecker_access_token') || null,
+    user: JSON.parse(sessionStorage.getItem('chewchecker_user_data') || 'null'),
+    role: sessionStorage.getItem('chewchecker_current_role') || (JSON.parse(sessionStorage.getItem('chewchecker_user_data') || '{}').role) || null,
+    activePane: sessionStorage.getItem('chewchecker_active_pane') || null,
     selectedRegisterRole: 'PARENT',
     theme: localStorage.getItem('chewchecker_theme') || 'light',
 
     users: [],
     classes: [],
     activeClass: null,
-    children: JSON.parse(localStorage.getItem('chewchecker_children') || '[]'),
+    children: JSON.parse(sessionStorage.getItem('chewchecker_children') || '[]'),
     holidays: [],
     aiChatHistory: [],
 
@@ -271,8 +273,8 @@ document.addEventListener('DOMContentLoaded', () => {
       btnRecheckHealth.addEventListener('click', checkAllServicesHealth);
     }
 
-    const token = localStorage.getItem('chewchecker_access_token');
-    const storedUser = JSON.parse(localStorage.getItem('chewchecker_user_data') || 'null');
+    const token = sessionStorage.getItem('chewchecker_access_token');
+    const storedUser = JSON.parse(sessionStorage.getItem('chewchecker_user_data') || 'null');
 
     console.log("B", "ROLE BEFORE SHOWAPP", state.role);
 
@@ -657,7 +659,7 @@ document.addEventListener('DOMContentLoaded', () => {
             address: u.address !== undefined ? u.address : state.user.address,
             role: (u.role || state.user.role).toUpperCase()
           };
-          localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+          sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
 
           if (nameInput && u.name) nameInput.value = u.name;
           if (emailInput && u.email) emailInput.value = u.email;
@@ -932,7 +934,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mobileNumber: mobileVal,
         address: addressVal
       };
-      localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+      sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
 
       updateUserProfileUI();
 
@@ -1568,10 +1570,10 @@ document.addEventListener('DOMContentLoaded', () => {
         state.role = state.user.role;
         state.activePane = state.role === 'ADMIN' ? 'admin-users' : (state.role === 'TEACHER' ? 'teacher-roster' : 'parent-overview');
 
-        localStorage.setItem('chewchecker_access_token', state.token);
-        localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
-        localStorage.setItem('chewchecker_current_role', state.role);
-        localStorage.setItem('chewchecker_active_pane', state.activePane);
+        sessionStorage.setItem('chewchecker_access_token', state.token);
+        sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+        sessionStorage.setItem('chewchecker_current_role', state.role);
+        sessionStorage.setItem('chewchecker_active_pane', state.activePane);
 
         if (authRememberMe && authRememberMe.checked) {
           localStorage.setItem('chewchecker_remember_email', email);
@@ -1633,10 +1635,10 @@ document.addEventListener('DOMContentLoaded', () => {
       state.role = state.user.role;
       state.activePane = state.role === 'ADMIN' ? 'admin-users' : (state.role === 'TEACHER' ? 'teacher-roster' : 'parent-overview');
 
-      localStorage.setItem('chewchecker_access_token', state.token);
-      localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
-      localStorage.setItem('chewchecker_current_role', state.role);
-      localStorage.setItem('chewchecker_active_pane', state.activePane);
+      sessionStorage.setItem('chewchecker_access_token', state.token);
+      sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+      sessionStorage.setItem('chewchecker_current_role', state.role);
+      sessionStorage.setItem('chewchecker_active_pane', state.activePane);
 
       // Save or clear Remember Me email
       if (authRememberMe && authRememberMe.checked) {
@@ -1671,10 +1673,10 @@ document.addEventListener('DOMContentLoaded', () => {
         state.role = state.user.role;
         state.activePane = state.role === 'ADMIN' ? 'admin-users' : (state.role === 'TEACHER' ? 'teacher-roster' : 'parent-overview');
 
-        localStorage.setItem('chewchecker_access_token', state.token);
-        localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
-        localStorage.setItem('chewchecker_current_role', state.role);
-        localStorage.setItem('chewchecker_active_pane', state.activePane);
+        sessionStorage.setItem('chewchecker_access_token', state.token);
+        sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+        sessionStorage.setItem('chewchecker_current_role', state.role);
+        sessionStorage.setItem('chewchecker_active_pane', state.activePane);
 
         showToast(`Account created successfully! Welcome, ${state.user.name}!`, "success");
         showAppScreen();
@@ -1749,10 +1751,10 @@ document.addEventListener('DOMContentLoaded', () => {
     state.role = state.user.role;
     state.activePane = state.role === 'ADMIN' ? 'admin-users' : (state.role === 'TEACHER' ? 'teacher-roster' : 'parent-overview');
 
-    localStorage.setItem('chewchecker_access_token', state.token);
-    localStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
-    localStorage.setItem('chewchecker_current_role', state.role);
-    localStorage.setItem('chewchecker_active_pane', state.activePane);
+    sessionStorage.setItem('chewchecker_access_token', state.token);
+    sessionStorage.setItem('chewchecker_user_data', JSON.stringify(state.user));
+    sessionStorage.setItem('chewchecker_current_role', state.role);
+    sessionStorage.setItem('chewchecker_active_pane', state.activePane);
 
     showToast(`Account Created in MySQL! Welcome to ChewCheckers, ${state.user.name}!`);
     showAppScreen();
@@ -1765,6 +1767,7 @@ document.addEventListener('DOMContentLoaded', () => {
       clearInterval(messagesInterval);
       messagesInterval = null;
     }
+    // Reset ALL role-specific state to prevent cross-account leakage
     state.token = null;
     state.user = null;
     state.role = null;
@@ -1773,12 +1776,43 @@ document.addEventListener('DOMContentLoaded', () => {
     state.selectedChild = null;
     state.classes = [];
     state.activeClass = null;
-    localStorage.removeItem('chewchecker_access_token');
-    localStorage.removeItem('chewchecker_user_data');
-    localStorage.removeItem('chewchecker_current_role');
-    localStorage.removeItem('chewchecker_active_pane');
-    localStorage.removeItem('chewchecker_children');
-    localStorage.removeItem('chewchecker_selected_child_id');
+    state.currentTeacherClassCode = null;
+    state.messages = [];
+    state.meals = [];
+    state.currentMeals = [];
+    state.parentRecentMeals = [];
+    state.teacherReportsMeals = [];
+    state.teacherClassOverviewMeals = [];
+    state.teacherReportsStudents = [];
+    state.activeClassStudents = [];
+    state.students = [];
+    state.reports = [];
+    state.lunchboxPresets = [];
+    state.activeChatContact = null;
+    state.selectedContact = null;
+    state.chatContacts = [];
+    state.aiChatHistory = [];
+    state.lastMsgCount = 0;
+
+    // Clear persisted role/session keys
+    sessionStorage.removeItem('chewchecker_access_token');
+    sessionStorage.removeItem('chewchecker_user_data');
+    sessionStorage.removeItem('chewchecker_current_role');
+    sessionStorage.removeItem('chewchecker_active_pane');
+    sessionStorage.removeItem('chewchecker_children');
+    sessionStorage.removeItem('chewchecker_selected_child_id');
+    sessionStorage.removeItem('chewchecker_active_contact');
+
+    // Clear sensitive role-specific DOM threads immediately
+    ['directChatThread', 'chatContactsList', 'aiChatThread', 'childrenActiveProfileContainer', 'childrenPresetCardsGrid'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '';
+    });
+    const chatHeader = document.getElementById('chatContactName');
+    if (chatHeader) chatHeader.textContent = 'Select a conversation';
+    const chatSub = document.getElementById('chatContactSub');
+    if (chatSub) chatSub.textContent = '';
+
     showAuthScreen();
     showToast("Signed out of session", "warning");
   }
@@ -1808,12 +1842,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (authScreenElem) authScreenElem.style.display = 'none';
     if (appScreenElem) appScreenElem.classList.add('visible');
 
-    const sessionUser = state.user || JSON.parse(localStorage.getItem('chewchecker_user_data') || 'null');
-    const role = (sessionUser?.role || localStorage.getItem('chewchecker_current_role') || 'PARENT').toString().toUpperCase();
+    const sessionUser = state.user || JSON.parse(sessionStorage.getItem('chewchecker_user_data') || 'null');
+    const role = (sessionUser?.role || sessionStorage.getItem('chewchecker_current_role') || 'PARENT').toString().toUpperCase();
     
     state.user = sessionUser;
     state.role = role;
-    localStorage.setItem('chewchecker_current_role', role);
+    sessionStorage.setItem('chewchecker_current_role', role);
 
     const navParent = document.getElementById('navGroupParent');
     const navTeacher = document.getElementById('navGroupTeacher');
@@ -1836,11 +1870,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Ensure state token is restored from localStorage
     if (!state.token) {
-      state.token = localStorage.getItem('chewchecker_access_token');
+      state.token = sessionStorage.getItem('chewchecker_access_token');
     }
 
     // Determine target pane strictly validated by user role
-    const rawTargetPane = localStorage.getItem('chewchecker_active_pane') || state.activePane || 'parent-overview';
+    const rawTargetPane = sessionStorage.getItem('chewchecker_active_pane') || state.activePane || 'parent-overview';
     const targetPane = getValidPaneForRole(role, rawTargetPane);
 
     console.log("D", "TARGET PANE", targetPane);
@@ -2028,7 +2062,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     state.activePane = validPane;
-    localStorage.setItem('chewchecker_active_pane', validPane);
+    sessionStorage.setItem('chewchecker_active_pane', validPane);
 
     if (validPane === 'ai-assistant') {
       document.body.classList.add('is-ai-assistant-active');
@@ -2357,7 +2391,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch(e) {}
 
         // Ensure selectedChild strictly belongs to this parent's real children
-        const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+        const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
         let child = state.selectedChild;
         if (state.children && state.children.length > 0) {
           if (!child && savedChildId) {
@@ -2367,21 +2401,21 @@ document.addEventListener('DOMContentLoaded', () => {
             child = state.children[0];
           }
           state.selectedChild = child;
-          localStorage.setItem('chewchecker_selected_child_id', child.id);
+          sessionStorage.setItem('chewchecker_selected_child_id', child.id);
         } else {
           child = null;
         }
 
-        const teacherName = (child && child.teacherName && child.teacherName !== 'N/A' && child.teacherName !== 'Class Teacher') ? child.teacherName : "Padmesh T";
-        const teacherId = (child && child.teacherId) ? child.teacherId : 2;
+        const teacherName = (child && child.teacherName && child.teacherName !== 'N/A' && child.teacherName !== 'Class Teacher') ? child.teacherName : "Not assigned";
+        const teacherId = (child && child.teacherId) ? child.teacherId : null;
         const childName = child ? child.name : '';
         const classInfo = child ? (child.className || child.classCode || '') : '';
 
         state.activeChatContact = {
           id: teacherId,
-          name: `${teacherName} (Class Teacher)`,
+          name: teacherId ? `${teacherName} (Class Teacher)` : "No teacher linked",
           role: "TEACHER",
-          subtitle: classInfo || (child ? (child.className || child.classCode || 'Grade 5 B') : "Grade 5 B")
+          subtitle: classInfo || "Link a classroom to message a teacher"
         };
       } else {
         // Show sidebar for Teachers (260px contacts sidebar + 1fr chat thread)
@@ -2506,7 +2540,7 @@ document.addEventListener('DOMContentLoaded', () => {
         chatContactTitle.textContent = "Broadcast to All Class Parents";
       } else if (state.activeChatContact.role === 'TEACHER') {
         const child = state.selectedChild || (state.children && state.children.length > 0 ? state.children[0] : null);
-        chatContactTitle.textContent = child ? (child.className || child.classCode || 'Grade 5 B') : "Grade 5 B";
+        chatContactTitle.textContent = child ? (child.className || child.classCode || 'No classroom linked') : 'No classroom linked';
       } else {
         chatContactTitle.textContent = "Direct Parent Conversation";
       }
@@ -2830,8 +2864,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const child = state.selectedChild || (state.children && state.children.length > 0 ? state.children[0] : null);
 
     const targets = child ? calculateLunchTargets(child) : {};
-    const targetCal = targets.lunchCalTarget || child?.lunchCalories || 500;
-    const targetProt = targets.lunchProteinTarget || child?.lunchProtein || 24;
+    const targetCal = targets.lunchCalTarget || child?.lunchCalories || child?.lunchTarget?.calories || null;
+    const targetProt = targets.lunchProteinTarget || child?.lunchProtein || child?.lunchTarget?.protein || null;
 
     const dashScoreEl = document.getElementById('dashNutritionScoreVal');
     const dashScoreBadge = document.getElementById('dashNutritionClassificationBadge');
@@ -2852,8 +2886,9 @@ document.addEventListener('DOMContentLoaded', () => {
       ? state.reports.filter(r => r.score !== null).slice(0, 5).map(r => `${Math.round(r.score)}/100 (${r.classification || 'Evaluated'})`)
       : [];
 
-    const lbType = child?.lunchboxType || state.lunchboxConfig?.type || 'Bento (3 Compartments)';
-    const capacity = child?.lunchboxCapacityCm3 || state.lunchboxConfig?.volumeCm3 || '850 cm³';
+    const lbType = child?.lunchboxType || state.lunchboxConfig?.type || 'Not configured';
+    const capacity = child?.lunchboxCapacityCm3 || state.lunchboxConfig?.volumeCm3 || 'Not set';
+    const allergies = child ? getStoredStudentAllergies(child.id) : '';
 
     const parentName = state.user?.name || 'Parent';
     const parentEmail = state.user?.email || '';
@@ -2863,15 +2898,16 @@ document.addEventListener('DOMContentLoaded', () => {
       parentName,
       parentEmail,
       userRole,
-      name: child?.name || 'Student',
-      grade: child?.className || child?.classCode || 'Grade 5',
-      school: child?.schoolName || 'Greenwood International School',
-      studentId: child?.studentCode || child?.student_code || (child?.id ? 'STU-' + child.id : 'STU-001'),
+      name: child?.name || 'No child selected',
+      grade: child?.className || child?.classCode || 'Not linked to a classroom',
+      school: child?.schoolName || 'Not specified',
+      studentId: child?.studentCode || child?.student_code || (child?.id ? 'STU-' + child.id : 'N/A'),
+      allergies: allergies || 'None recorded',
       targetCalories: targetCal,
       targetProtein: targetProt,
-      targetCarbs: targets.lunchCarbsTarget || child?.lunchCarbs || 65,
-      targetFat: targets.lunchFatTarget || child?.lunchFat || 18,
-      targetFiber: targets.lunchFibreTarget || child?.lunchFiber || 6,
+      targetCarbs: targets.lunchCarbsTarget || child?.lunchCarbs || child?.lunchTarget?.carbs || null,
+      targetFat: targets.lunchFatTarget || child?.lunchFat || child?.lunchTarget?.fat || null,
+      targetFiber: targets.lunchFibreTarget || child?.lunchFiber || child?.lunchTarget?.fiber || null,
       nutritionScore: scoreText,
       scoreHistory: scoreHistoryList.join(', ') || 'No prior evaluations recorded yet',
       lunchboxType: lbType,
@@ -3239,11 +3275,11 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const elTarget = document.getElementById('aiStripTarget');
 
     if (!child) {
-      if (elAvatar) elAvatar.textContent = 'A';
-      if (elName) elName.textContent = 'All Children';
+      if (elAvatar) elAvatar.textContent = '?';
+      if (elName) elName.textContent = 'No child selected';
       if (elLunch) elLunch.textContent = 'Not Logged';
       if (elScore) elScore.textContent = 'Pending';
-      if (elTarget) elTarget.textContent = '500 kcal / 24g Protein';
+      if (elTarget) elTarget.textContent = 'Add child profile for targets';
       return;
     }
 
@@ -3252,12 +3288,18 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const className = child.className || child.classCode || '';
     if (elName) elName.textContent = `${formatStudentName(child.name)}${className ? ` (${className})` : ''}`;
 
-    // Target calculation (Sync with Dashboard Daily Target)
+    // Target calculation (real stored values only — no fabricated defaults)
     const targets = calculateLunchTargets(child);
-    const targetCal = targets.lunchCalTarget || child.lunchCalories || 500;
-    const targetProt = targets.lunchProteinTarget || child.lunchProtein || 24;
+    const targetCal = targets.lunchCalTarget || child.lunchCalories || child.lunchTarget?.calories || null;
+    const targetProt = targets.lunchProteinTarget || child.lunchProtein || child.lunchTarget?.protein || null;
     if (elTarget) {
-      elTarget.textContent = `${targetCal} kcal / ${targetProt}g Protein`;
+      if (targetCal && targetProt) {
+        elTarget.textContent = `${targetCal} kcal / ${targetProt}g Protein`;
+      } else if (targetCal) {
+        elTarget.textContent = `${targetCal} kcal`;
+      } else {
+        elTarget.textContent = 'Targets not set yet';
+      }
     }
 
     // Real latest meal & clearance status (Sync with Dashboard Today's Lunch)
@@ -3564,19 +3606,54 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const btnCloseAddChildModal = document.getElementById('btnCloseAddChildModal');
     const addChildForm = document.getElementById('addChildForm');
 
-    if (btnOverviewAddChild) btnOverviewAddChild.addEventListener('click', () => addChildModal.classList.add('open'));
+    async function populateChildSchoolSelect() {
+      const selectEl = document.getElementById('childSchoolSelect');
+      if (!selectEl) return;
+      selectEl.innerHTML = '<option value="">Auto-detect from classroom code</option>';
+      try {
+        const res = await safeFetch('/api/schools');
+        if (!res.ok) throw new Error('Unable to load schools');
+        const schools = await res.json();
+        if (Array.isArray(schools) && schools.length > 0) {
+          schools.forEach(sc => {
+            const opt = document.createElement('option');
+            opt.value = sc.id;
+            opt.textContent = sc.name;
+            selectEl.appendChild(opt);
+          });
+        }
+      } catch (err) {
+        console.warn('Could not load schools list:', err);
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.disabled = true;
+        opt.textContent = 'Schools unavailable — enter classroom code below';
+        selectEl.appendChild(opt);
+      }
+    }
+
+    if (btnOverviewAddChild) {
+      btnOverviewAddChild.addEventListener('click', () => {
+        populateChildSchoolSelect();
+        addChildModal.classList.add('open');
+      });
+    }
     if (btnCloseAddChildModal) btnCloseAddChildModal.addEventListener('click', () => addChildModal.classList.remove('open'));
 
-    // Wire Segmented Gender Control in Add Child Modal
+    // Wire Segmented Gender Control in Add Child Modal (unselected by default, toggleable)
     document.querySelectorAll('#newChildGenderGroup .gender-segment-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         const val = btn.getAttribute('data-gender');
         const input = document.getElementById('childGenderSelect');
-        if (input) input.value = val;
-        document.querySelectorAll('#newChildGenderGroup .gender-segment-btn').forEach(b => {
-          b.classList.toggle('active', b === btn);
-        });
+        const isAlreadyActive = btn.classList.contains('active');
+        document.querySelectorAll('#newChildGenderGroup .gender-segment-btn').forEach(b => b.classList.remove('active'));
+        if (isAlreadyActive) {
+          if (input) input.value = '';
+        } else {
+          btn.classList.add('active');
+          if (input) input.value = val;
+        }
       });
     });
 
@@ -3586,11 +3663,18 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const submitBtn = addChildForm.querySelector('button[type="submit"]');
         const name = document.getElementById('childNameInput').value.trim();
         const age = parseInt(document.getElementById('childAgeInput').value);
-        const gender = document.getElementById('childGenderSelect').value;
+        const gender = (document.getElementById('childGenderSelect').value || '').trim() || null;
         const height = parseFloat(document.getElementById('childHeightInput').value);
         const weight = parseFloat(document.getElementById('childWeightInput').value);
         const allergies = (document.getElementById('childAllergiesInput')?.value || '').trim();
-        const classCode = document.getElementById('childSchoolInput').value.trim().toUpperCase();
+        const schoolIdRaw = (document.getElementById('childSchoolSelect')?.value || '').trim();
+        const classCode = (document.getElementById('childSchoolInput')?.value || '').trim().toUpperCase();
+        const relationship = (document.getElementById('childRelationSelect')?.value || '').trim().toUpperCase();
+
+        if (!relationship) {
+          showToast("Please select your relationship to the child.", "error");
+          return;
+        }
 
         const dob = new Date();
         dob.setFullYear(dob.getFullYear() - age);
@@ -3603,9 +3687,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           dateOfBirth: dobStr,
           weightKg: weight,
           heightCm: height,
-          bloodGroup: "O+",
-          classCode: classCode,
-          relationship: "MOTHER",
+          bloodGroup: null,
+          schoolId: schoolIdRaw ? Number(schoolIdRaw) : null,
+          classCode: classCode || null,
+          relationship: relationship,
           allergies: allergies
         };
 
@@ -4177,62 +4262,38 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     if (btnNavScanner) btnNavScanner.addEventListener('click', () => switchPane('ai-scanner'));
   }
 
-  async function analyzeTextMeal(text) {
-    const query = (text || "").toLowerCase();
-    
-    if (query.includes("sandwich") || query.includes("bread") || query.includes("toast")) {
-      return [
-        { foodName: "Grilled Veg & Cheese Sandwich", quantity: "2 sandwich slices", calories: 290, proteinG: 9.5, carbsG: 45, fatG: 7, fiberG: 5 },
-        { foodName: "Fresh Cucumber & Tomato Slices", quantity: "1 side serving", calories: 40, proteinG: 0.8, carbsG: 8, fatG: 0.2, fiberG: 2 }
-      ];
-    }
-    if (query.includes("chicken") || query.includes("broccoli") || query.includes("meat")) {
-      return [
-        { foodName: "Grilled Chicken Breast with Steamed Broccoli", quantity: "150g chicken + 1 cup broccoli", calories: 350, proteinG: 34, carbsG: 18, fatG: 8, fiberG: 6 },
-        { foodName: "Seasoned Brown Rice", quantity: "1 cup rice", calories: 180, proteinG: 4, carbsG: 38, fatG: 2, fiberG: 3 }
-      ];
-    }
-    if (query.includes("salad") || query.includes("paneer")) {
-      return [{ foodName: "Paneer & Garden Salad", quantity: "1 bowl", calories: 190, proteinG: 10, carbsG: 8, fatG: 12, fiberG: 5 }];
-    }
-    if (query.includes("roti") || query.includes("chapati") || query.includes("sabzi") || query.includes("dal") || query.includes("rice")) {
-      return [
-        { foodName: "Wheat Roti & Veg Sabzi", quantity: "2 rotis + 1 cup sabzi", calories: 360, proteinG: 9.5, carbsG: 55, fatG: 8, fiberG: 6 },
-        { foodName: "Fresh Fruit Slice", quantity: "1 apple", calories: 80, proteinG: 0.5, carbsG: 20, fatG: 0, fiberG: 3 }
-      ];
-    }
-    return [
-      { foodName: text && text.length > 0 ? text.substring(0, 35) : "Balanced Home-packed Lunch", quantity: "1 lunchbox portion", calories: 420, proteinG: 14, carbsG: 58, fatG: 9, fiberG: 7 }
-    ];
+  async function analyzeTextMeal(_text) {
+    // Removed hardcoded mock nutrition fallback — require real AI or user-entered items
+    return [];
   }
 
-  function getSessionUserId(fallback = 4) {
-    if (state.user?.id) return state.user.id;
-    const email = (state.user?.email || '').toLowerCase();
-    if (email === 'sivanesh8814@gmail.com' || email === 'pradeep@gmail.com') return 83;
-    if (email === 'sreedharuncr7@gmail.com' || email === 'dharun@gmail.com') return 4;
-    if (email === 'starearete@gmail.com') return 86;
-    if (email === 'sanjai@gmail.com') return 84;
-    if (email === 'padmesh.t@gmail.com' || email === 'padmesh.t01@gmail.com' || email === 'jothi@gmail.com') return 2;
-    if (email === 'ssanjeet1407@gmail.com' || email === 'sanjeet@gmail.com') return 1;
-    return fallback;
+  function getSessionUserId() {
+    // Never substitute another user's identity when session information is missing
+    if (state.user && state.user.id !== undefined && state.user.id !== null && state.user.id !== '') {
+      return state.user.id;
+    }
+    return null;
   }
 
-  async function sendAutomaticWelcomeMessageToTeacher(child) {
+  async function sendAutomaticWelcomeMessageToTeacher(child, hasConsent = false) {
+    // Require explicit parent consent before sending any introductory message to a teacher
+    if (!hasConsent) return;
     try {
-      if (!child || !child.name) return;
-      const currentUserId = getSessionUserId(4);
-      let teacherId = 2; // Default Teacher Padmesh
-      if (child.classCode) {
-        const { data: cls } = await supabase
-          .from('classes')
-          .select('teacher_id')
-          .eq('class_code', (child.classCode || '').trim().toUpperCase())
-          .maybeSingle();
-        if (cls && cls.teacher_id) teacherId = cls.teacher_id;
-      }
-      const welcomeText = `Hello! I have registered my child ${child.name} in your class. Excited to partner with you for healthy nutrition!`;
-      await supabaseSendMessage(currentUserId, teacherId, welcomeText);
+      if (!child || !child.name || !child.classCode) return;
+      const currentUserId = getSessionUserId();
+      if (!currentUserId) return;
+
+      const { data: cls } = await supabase
+        .from('classes')
+        .select('teacher_id')
+        .eq('class_code', child.classCode.trim().toUpperCase())
+        .maybeSingle();
+
+      // Only send when the linked classroom has a verified teacher assigned
+      if (!cls || !cls.teacher_id) return;
+
+      const welcomeText = `Hello! I have linked my child ${child.name} to your class (${child.classCode.trim().toUpperCase()}). Excited to partner with you for healthy nutrition!`;
+      await supabaseSendMessage(currentUserId, cls.teacher_id, welcomeText);
     } catch (e) {
       console.warn("Auto-welcome message could not be sent (non-critical):", e);
     }
@@ -4241,12 +4302,17 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
   async function safeFetch(path, options = {}) {
     // 0. Cloud Database Interceptor: Supabase
     try {
-      if (path === '/api/parent/students' || path.startsWith('/api/parent/students')) {
-        const pId = getSessionUserId(4);
+      if (path === '/api/schools') {
+        const schools = await supabaseGetSchools();
+        return new Response(JSON.stringify(schools || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      } else if (path === '/api/parent/students' || path.startsWith('/api/parent/students')) {
+        const pId = getSessionUserId();
+        if (!pId) return new Response(JSON.stringify({ message: 'Authentication required' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
         const children = await supabaseGetParentChildren(pId);
         return new Response(JSON.stringify(children || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path === '/api/parent/student' && options.method === 'POST') {
-        const pId = getSessionUserId(4);
+        const pId = getSessionUserId();
+        if (!pId) return new Response(JSON.stringify({ message: 'Authentication required' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
         const body = typeof options.body === 'string' ? JSON.parse(options.body) : (options.body || {});
         const newChild = await supabaseAddChild(pId, body);
         return new Response(JSON.stringify(newChild), { status: 201, headers: { 'Content-Type': 'application/json' } });
@@ -4273,16 +4339,31 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if ((path.includes('/lunchbox-presets') || path === '/api/parent/presets') && options.method === 'POST') {
         const presetData = typeof options.body === 'string' ? JSON.parse(options.body) : (options.body || {});
+        const parts = path.split('/');
+        const pathStudentId = parts[4];
+        if (!presetData.studentId && pathStudentId && !isNaN(pathStudentId)) {
+          presetData.studentId = Number(pathStudentId);
+        }
+        if (!presetData.studentId && state.selectedChild?.id) {
+          presetData.studentId = state.selectedChild.id;
+        }
+        if (!presetData.studentId) {
+          return new Response(JSON.stringify({ message: 'Please select a child profile first.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+        }
         const created = await supabaseSavePreset(presetData);
         return new Response(JSON.stringify(created), { status: 201, headers: { 'Content-Type': 'application/json' } });
       } else if (path.includes('/lunchbox-presets') || path.startsWith('/api/parent/presets/student/')) {
-        const studentId = path.split('/').filter(p => !isNaN(p) && p !== '').pop() || (state.selectedChild?.id || 34);
+        const studentId = path.split('/').filter(p => !isNaN(p) && p !== '').pop() || state.selectedChild?.id;
+        if (!studentId) {
+          return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
         const presets = await supabaseGetPresetsForStudent(studentId);
         return new Response(JSON.stringify(presets || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
       // 2. Child Profile endpoints (Guarded against /lunchbox-presets paths)
       } else if (path.startsWith('/api/parent/student/') && !path.includes('/lunchbox-presets') && options.method === 'DELETE') {
-        const pId = getSessionUserId(4);
+        const pId = getSessionUserId();
+        if (!pId) return new Response(JSON.stringify({ message: 'Authentication required' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
         const childId = path.split('/')[4];
         await supabaseDeleteChild(childId, pId);
         return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -4301,13 +4382,14 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       } else if (path === '/api/meals/pre-meal' && options.method === 'POST') {
         const body = typeof options.body === 'string' ? JSON.parse(options.body) : (options.body || {});
         if (!body.studentId && state.selectedChild) body.studentId = state.selectedChild.id;
-        body.uploadedByParent = state.user?.id || null;
+        if (!body.studentId) return new Response(JSON.stringify({ message: 'Please register or select a child profile before logging a meal.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
+        body.uploadedByParent = getSessionUserId();
         if (!body.createdAt) body.createdAt = new Date().toISOString();
         const saved = await supabaseSaveMeal(body);
         return new Response(JSON.stringify(saved), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if ((path === '/api/meals/post-meal' || path === '/api/meals/consumption-quick') && options.method === 'POST') {
         const body = typeof options.body === 'string' ? JSON.parse(options.body) : (options.body || {});
-        if (!body.teacherId && state.user) body.teacherId = state.user.id || 2;
+        if (!body.teacherId) body.teacherId = getSessionUserId();
         if (!body.teacherVerifiedAt) body.teacherVerifiedAt = new Date().toISOString();
         const saved = await supabaseSavePostMeal(body);
         return new Response(JSON.stringify(saved), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -4315,6 +4397,11 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const studentId = path.split('/').pop();
         const meals = await supabaseGetMealsForStudent(studentId);
         return new Response(JSON.stringify(meals || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      } else if (/^\/api\/meals\/\d+$/.test(path)) {
+        const mealId = path.split('/').pop();
+        const meal = await supabaseGetMealById(mealId);
+        if (!meal) return new Response(JSON.stringify({ message: 'Meal not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify(meal), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/admin/users/') && options.method === 'DELETE') {
         const uid = parseInt(path.split('/').pop());
         await supabaseDeleteUser(uid);
@@ -4339,39 +4426,45 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const holidays = await supabaseGetHolidays();
         return new Response(JSON.stringify(holidays || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path === '/api/teacher/classes' && options.method === 'POST') {
-        const tId = state.user?.id || getSessionUserId(2);
+        const tId = getSessionUserId();
+        if (!tId) return new Response(JSON.stringify({ message: 'Authentication required' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
         const body = typeof options.body === 'string' ? JSON.parse(options.body) : (options.body || {});
         const newClass = await supabaseCreateTeacherClass(tId, body);
         return new Response(JSON.stringify(newClass), { status: 201, headers: { 'Content-Type': 'application/json' } });
       } else if (path === '/api/teacher/classes' || path.startsWith('/api/teacher/classes')) {
-        const tId = state.user?.id || getSessionUserId(2);
+        const tId = getSessionUserId();
+        if (!tId) return new Response(JSON.stringify({ message: 'Authentication required' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
         const classes = await supabaseGetTeacherClasses(tId);
         return new Response(JSON.stringify(classes || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/messages/history/')) {
         const contactId = parseInt(path.split('/').pop());
-        const currentUserId = getSessionUserId(2);
+        const currentUserId = getSessionUserId();
+        if (!currentUserId || !contactId) return new Response(JSON.stringify([]), { status: currentUserId ? 400 : 401, headers: { 'Content-Type': 'application/json' } });
         const messages = await supabaseGetMessages(currentUserId, contactId);
         return new Response(JSON.stringify(messages || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path === '/api/messages' && options.method === 'POST') {
-        const currentUserId = getSessionUserId(2);
+        const currentUserId = getSessionUserId();
+        if (!currentUserId) return new Response(JSON.stringify({ message: 'Authentication required' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
         const body = typeof options.body === 'string' ? JSON.parse(options.body) : (options.body || {});
+        if (!body.receiverId) return new Response(JSON.stringify({ message: 'No teacher is linked to this classroom yet.' }), { status: 400, headers: { 'Content-Type': 'application/json' } });
         const sent = await supabaseSendMessage(currentUserId, body.receiverId, body.messageText);
         return new Response(JSON.stringify(sent), { status: 201, headers: { 'Content-Type': 'application/json' } });
       } else if (path === '/api/messages') {
-        const currentUserId = getSessionUserId(2);
+        const currentUserId = getSessionUserId();
+        if (!currentUserId) return new Response(JSON.stringify([]), { status: 401, headers: { 'Content-Type': 'application/json' } });
         const messages = await supabaseGetAllUserMessages(currentUserId);
         return new Response(JSON.stringify(messages || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/teacher/students/eligible')) {
         const urlObj = new URL('http://localhost' + path);
         const query = urlObj.searchParams.get('query') || '';
-        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || 'CLS-6070');
+        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || '');
         const eligible = await supabaseGetEligibleStudents(classCode, query);
         return new Response(JSON.stringify(eligible || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.includes('/link') && path.startsWith('/api/teacher/students/') && options.method === 'POST') {
         const parts = path.split('/');
         const studentId = parseInt(parts[4]);
         const urlObj = new URL('http://localhost' + path);
-        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || 'CLS-6070');
+        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || '');
         const linked = await supabaseLinkClassCode(studentId, classCode);
         return new Response(JSON.stringify(linked), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.includes('/unlink') && path.startsWith('/api/teacher/students/') && options.method === 'DELETE') {
@@ -4381,7 +4474,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         return new Response(JSON.stringify({ success: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/teacher/students')) {
         const urlObj = new URL('http://localhost' + path);
-        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || 'CLS-6070');
+        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || '');
         const students = await supabaseGetStudentsByClassCode(classCode);
         return new Response(JSON.stringify(students || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/reports/weekly/') || path.startsWith('/api/reports/monthly/')) {
@@ -4393,12 +4486,12 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const insights = await supabaseGetStudentInsights(studentId);
         return new Response(JSON.stringify(insights || {}), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/meals/today/class/')) {
-        const classCode = path.split('/').pop() || (state.activeClass?.classCode || 'CLS-6070');
+        const classCode = path.split('/').pop() || (state.activeClass?.classCode || '');
         const classMeals = await supabaseGetClassMeals(classCode);
         return new Response(JSON.stringify(classMeals || []), { status: 200, headers: { 'Content-Type': 'application/json' } });
       } else if (path.startsWith('/api/teacher/reports/')) {
         const urlObj = new URL('http://dummy.com' + path);
-        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || 'CLS-6070');
+        const classCode = urlObj.searchParams.get('classCode') || (state.activeClass?.classCode || '');
         const isWeekly = path.includes('/weekly');
         const report = await supabaseGetTeacherClassReport(classCode, isWeekly);
         return new Response(JSON.stringify(report), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -5371,7 +5464,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
             const selected = state.children.find(c => c.id === childId);
             if (selected) {
               state.selectedChild = selected;
-              localStorage.setItem('chewchecker_selected_child_id', selected.id);
+              sessionStorage.setItem('chewchecker_selected_child_id', selected.id);
               if (scannerSelect) scannerSelect.value = selected.id;
               if (customDropdown) customDropdown.classList.remove('open');
               updateScannerChildSelector();
@@ -5708,7 +5801,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
             const summaryElem = document.getElementById('obTeacherClassSummary');
             if (summaryElem) {
-              summaryElem.textContent = `${newClass.className || newClass.grade} - Section ${newClass.section} • ${newClass.schoolName || 'Greenwood International School'}`;
+              summaryElem.textContent = `${newClass.className || newClass.grade} - Section ${newClass.section}${newClass.schoolName ? ` • ${newClass.schoolName}` : ''}`;
             }
 
             showToast('Classroom created successfully!', 'success');
@@ -5762,7 +5855,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const codeElem = document.getElementById('obTeacherGeneratedCode');
         const code = (codeElem ? codeElem.textContent.trim() : '') || state.activeClass?.classCode || '';
         const clsName = (state.activeClass?.className || 'Classroom') + (state.activeClass?.section ? ` - Section ${state.activeClass.section}` : '');
-        const school = state.activeClass?.schoolName || 'Greenwood International School';
+        const school = state.activeClass?.schoolName || 'School not set';
         const origin = window.location.origin;
         const inviteMsg = `Dear Parents,\n\nPlease connect your child to our classroom (${clsName} at ${school}) using Classroom Join Code: ${code}\n\nRegister or login to ChewCheckers at:\n${origin}\n\nThank you!`;
         try {
@@ -5857,6 +5950,9 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
   window.openMealDetailModalById = async function(mealId) {
     if (!mealId) return;
     let meal = (state.teacherReportsMeals || []).find(m => m.id == mealId);
+    if (!meal && state.meals) {
+      meal = state.meals.find(m => m.id == mealId);
+    }
     if (!meal && state.currentMeals) {
       meal = state.currentMeals.find(m => m.id == mealId);
     }
@@ -6214,7 +6310,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
   }
 
   async function loadTeacherTodayMealRoster(selectedDateStr) {
-    const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : "CLS-6070";
+    const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : "";
     state.currentTeacherClassCode = classCode;
 
     // Handle Interactive Date Picker
@@ -6236,9 +6332,9 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const headerClassCode = document.getElementById('teacherHeaderClassCode');
     if (headerClassCode) headerClassCode.textContent = classCode;
     const headerTeacherName = document.getElementById('teacherHeaderTeacherName');
-    if (headerTeacherName) headerTeacherName.textContent = (state.user && state.user.name) ? state.user.name : "Padmesh T";
+    if (headerTeacherName) headerTeacherName.textContent = (state.user && state.user.name) ? state.user.name : "Teacher";
     const headerTeacherEmail = document.getElementById('teacherHeaderTeacherEmail');
-    if (headerTeacherEmail) headerTeacherEmail.textContent = (state.user && state.user.email) ? state.user.email : "padmesh.t@gmail.com";
+    if (headerTeacherEmail) headerTeacherEmail.textContent = (state.user && state.user.email) ? state.user.email : "";
 
     const pendingBody = document.getElementById('teacherPendingQueueBody');
 
@@ -6412,11 +6508,11 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
             `;
 
             if (meal.status === 'PENDING_LEFTOVER_ANALYSIS') {
-              statusBadge = `<span class="badge-status-attention"><i class="fa-solid fa-triangle-exclamation"></i> Photo Needed</span>`;
+              statusBadge = `<span class="badge-status-pending"><i class="fa-solid fa-clock"></i> Pending Review</span>`;
               actionCell = `
                 <div style="display:flex; justify-content:flex-end; gap:0.4rem; align-items:center;">
-                  <button class="btn-action-primary" onclick="openLeftoverModalForMeal(${meal.id})" style="padding:0.35rem 0.85rem; font-size:0.8rem; font-weight:600;">Upload Leftover Photo</button>
-                  <button class="btn-action-outline" onclick="openPortionChangeModal(${meal.id}, '${escapedName}', ${pendingPct})" style="padding:0.35rem 0.7rem; font-size:0.775rem;">Change %</button>
+                  <button class="btn-action-primary" onclick="openPortionChangeModal(${meal.id}, '${escapedName}', ${pendingPct})" style="padding:0.35rem 0.85rem; font-size:0.8rem; font-weight:600;">Review Meal</button>
+                  <button class="btn-action-outline" onclick="openLeftoverModalForMeal(${meal.id})" style="padding:0.35rem 0.7rem; font-size:0.775rem;">Optional Photo</button>
                 </div>
               `;
             }
@@ -6465,7 +6561,6 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
   window.recordTeacherQuickConsumption = async function(mealId, percentage) {
     try {
-      showToast(`Recording ${percentage}% eaten...`, "info");
       const res = await safeFetch('/api/meals/consumption-quick', {
         method: 'POST',
         headers: {
@@ -6475,18 +6570,28 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         body: JSON.stringify({ mealId: mealId, overallConsumptionPercentage: percentage })
       });
 
-      if (res.ok) {
-        showToast(`Recorded ${percentage}% Eaten! Student dashboard nutrition updated.`, "success");
+      if (res && res.ok) {
         state.teacherClassOverviewMeals = []; // Invalidate cached meals to force fresh fetch
         await loadTeacherTodayMealRoster();
         await loadTeacherReports();
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        showToast(`Failed to record consumption: ${errData.message || 'Error'}`, "error");
+        showToast(
+          percentage < 100
+            ? `Recorded ${percentage}% consumption manually. You can optionally upload a leftover photo for AI refinement.`
+            : `Recorded ${percentage}% Eaten! Student dashboard nutrition updated.`,
+          "success"
+        );
+        return { ok: true };
       }
-    } catch(e) {
+
+      const errData = res ? await res.json().catch(() => ({})) : {};
+      const errMsg = errData.message || `Server returned ${res ? res.status : 'no response'}`;
+      showToast(`Failed to record ${percentage}% consumption: ${errMsg}. Please retry.`, "error");
+      return { ok: false, message: errMsg };
+    } catch (e) {
       console.error(e);
-      showToast("Error recording consumption", "error");
+      const errMsg = e?.message || 'Network error';
+      showToast(`Failed to record consumption: ${errMsg}. Please retry.`, "error");
+      return { ok: false, message: errMsg };
     }
   };
 
@@ -6523,15 +6628,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       btn.onclick = async () => {
         const pct = parseInt(btn.getAttribute('data-pct'));
         closeModal();
-        if (pct === 100) {
-          // 100% Clean Plate: 0 plate waste, 1-click verify immediately
-          await recordTeacherQuickConsumption(mealId, 100);
-        } else {
-          // < 100% Eaten: Teacher must upload a post-meal photo for Gemini AI leftover detection
-          showToast(`Portion is ${pct}% — Post-meal photo required for Gemini AI leftover detection.`, "info");
-          if (window.openTeacherLogLeftoverModal) {
-            window.openTeacherLogLeftoverModal(null, pct, mealId, studentName);
-          }
+        // Single authoritative notification comes from recordTeacherQuickConsumption result
+        const result = await recordTeacherQuickConsumption(mealId, pct);
+        if (!result || !result.ok) {
+          console.warn('Partial consumption update did not succeed:', result?.message);
         }
       };
     });
@@ -6820,26 +6920,28 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           ? Math.round(Number(meal.overallConsumptionPercentage))
           : (validItemPcts.length > 0 ? Math.round(validItemPcts.reduce((acc, i) => acc + Number(i.consumptionPercentage), 0) / validItemPcts.length) : null);
 
-        if (meal.status === 'FULLY_CONSUMED' || pct === 100) {
+        if (isActionable) {
+          pct = null;
+          mealSummaryHTML = `
+            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal packed</strong> <span style="color:var(--text-muted); font-size:0.8rem; font-weight:500;">· Pending review</span></div>
+            <div style="font-size:0.75rem; margin-top:0.15rem;">${formatFoodItemList(items, meal.id)}</div>
+          `;
+          statusBadgeHTML = `<span class="badge-status-neutral"><i class="fa-solid fa-clock"></i> Pending Review</span>`;
+        } else if (meal.status === 'FULLY_CONSUMED' || pct === 100) {
           pct = 100;
           mealSummaryHTML = `
-            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal</strong> <span style="color:var(--text-muted); font-size:0.8rem;">· 100% eaten</span></div>
+            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal packed</strong> <span style="color:var(--text-muted); font-size:0.8rem;">· 100% eaten</span></div>
             <div style="font-size:0.75rem; margin-top:0.15rem;">${formatFoodItemList(items, meal.id)}</div>
           `;
           statusBadgeHTML = `<span class="badge-status-consumed"><i class="fa-solid fa-check"></i> Fully Consumed</span>`;
         } else if (meal.status === 'PARTIALLY_CONSUMED' || (pct !== null && pct !== undefined)) {
           const displayPct = pct !== null && pct !== undefined ? pct : 50;
+          const consumedKcal = Math.round(calcPacked * (displayPct / 100));
           mealSummaryHTML = `
-            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal</strong> <span style="color:var(--text-muted); font-size:0.8rem; font-weight:500;">· ${displayPct}% eaten</span></div>
+            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal packed</strong> <span style="color:var(--text-muted); font-size:0.8rem; font-weight:500;">· ${consumedKcal} kcal consumed (${displayPct}%)</span></div>
             <div style="font-size:0.75rem; margin-top:0.15rem;">${formatFoodItemList(items, meal.id)}</div>
           `;
           statusBadgeHTML = `<span class="badge-status-partial"><i class="fa-solid fa-chart-pie"></i> ${displayPct}% Consumed</span>`;
-        } else if (meal.status === 'PENDING_LEFTOVER_ANALYSIS') {
-          mealSummaryHTML = `
-            <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal</strong> <span style="color:var(--accent-rose); font-size:0.8rem; font-weight:600;">· photo needed</span></div>
-            <div style="font-size:0.75rem; margin-top:0.15rem;">${formatFoodItemList(items, meal.id)}</div>
-          `;
-          statusBadgeHTML = `<span class="badge-status-attention"><i class="fa-solid fa-triangle-exclamation"></i> Photo Needed</span>`;
         } else {
           mealSummaryHTML = `
             <div><strong style="color:var(--text-primary); font-size:0.85rem;">${calcPacked} kcal</strong> <span style="color:var(--text-muted); font-size:0.8rem;">· packed</span></div>
@@ -6976,7 +7078,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       btn.addEventListener('click', async () => {
         const studentId = parseInt(btn.getAttribute('data-student-id'));
         const studentName = btn.getAttribute('data-student-name');
-        const cCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : "CLS-6070";
+        const cCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : "";
         const todayStr = new Date().toISOString().split('T')[0];
         const storageKey = `chewcheckers_absent_${cCode}_${todayStr}`;
         
@@ -7057,7 +7159,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       await ensureTeacherActiveClassLoaded();
     }
     // Populate class header metrics for management view
-    const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "CLS-6070");
+    const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "");
     const className = (state.activeClass && state.activeClass.className) ? `${state.activeClass.className} Class` : "Grade 5 Class";
     
     const manageClassDesc = document.getElementById('manageStudentsClassDesc');
@@ -7144,7 +7246,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       btn.addEventListener('click', async () => {
         const studentId = btn.getAttribute('data-student-id');
         const studentName = btn.getAttribute('data-student-name');
-        const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "CLS-6070");
+        const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "");
 
         const confirmed = await showConfirmModal({
           title: `Unlink ${studentName}?`,
@@ -7230,13 +7332,13 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       dateEl.textContent = formatDateDDMMYYYY(targetDate);
     }
 
-    // Calibrated lunch nutrient targets
+    // Calibrated lunch nutrient targets (single source of truth)
     const targets = (typeof calculateLunchTargets === 'function') ? calculateLunchTargets(s) : {};
-    const calTarget = s.lunchCalories || targets.lunchCalTarget || s.dailyCalories || 550;
-    const protTarget = s.lunchProtein || targets.lunchProteinTarget || s.dailyProtein || 20;
-    const carbsTarget = s.lunchCarbs || targets.lunchCarbsTarget || s.dailyCarbs || 75;
-    const fatTarget = s.lunchFat || targets.lunchFatTarget || s.dailyFat || 18;
-    const fiberTarget = s.lunchFiber || targets.lunchFibreTarget || s.dailyFiber || 8;
+    const calTarget = targets.lunchCalTarget || targets.dailyCal || 0;
+    const protTarget = targets.lunchProteinTarget || targets.dailyProtein || 0;
+    const carbsTarget = targets.lunchCarbsTarget || targets.dailyCarbs || 0;
+    const fatTarget = targets.lunchFatTarget || targets.dailyFat || 0;
+    const fiberTarget = targets.lunchFibreTarget || targets.dailyFibre || 0;
 
     const meal = (state.currentMeals || []).find(m => m.studentId === s.id && m.status !== 'MEAL_NOT_PACKED')
       || (state.teacherClassOverviewMeals || []).find(m => m.studentId === s.id && m.status !== 'MEAL_NOT_PACKED');
@@ -7273,20 +7375,20 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     if (meal.status === 'PRE_MEAL_UPLOADED' || meal.status === 'PENDING_LEFTOVER_ANALYSIS') {
       if (badgeEl) badgeEl.textContent = 'Meal Pending Review';
-      blockEl.innerHTML = `<div style="color:var(--color-pending); font-weight:600; font-size:0.85rem;"><i class="fa-solid fa-clock"></i> Meal review is pending or leftover photo is required. Deficits will be computed after consumption is recorded.</div>`;
+      blockEl.innerHTML = `<div style="color:var(--color-pending); font-weight:600; font-size:0.85rem;"><i class="fa-solid fa-clock"></i> Meal review is pending. Record consumption manually or optionally upload a leftover photo.</div>`;
       return;
     }
 
     // Food items & packed baseline
-    const items = meal.foodItems || [];
+    const items = meal.foodItems || meal.meal_food_items || [];
     let totalCalPacked = items.reduce((acc, i) => acc + (parseFloat(i.calories) || 0), 0);
     if (!totalCalPacked || totalCalPacked <= 0) {
-      totalCalPacked = meal.packedCalories || calTarget || 550;
+      totalCalPacked = meal.packedCalories || calTarget || 0;
     }
-    const totalProtPacked = items.reduce((acc, i) => acc + (parseFloat(i.proteinG || i.protein) || 0), 0) || protTarget || 20;
-    const totalCarbsPacked = items.reduce((acc, i) => acc + (parseFloat(i.carbsG || i.carbs) || 0), 0) || carbsTarget || 75;
-    const totalFatPacked = items.reduce((acc, i) => acc + (parseFloat(i.fatG || i.fat) || 0), 0) || fatTarget || 18;
-    const totalFiberPacked = items.reduce((acc, i) => acc + (parseFloat(i.fiberG || i.fiber) || 0), 0) || fiberTarget || 8;
+    const totalProtPacked = items.reduce((acc, i) => acc + (parseFloat(i.proteinG || i.protein || i.protein_g) || 0), 0);
+    const totalCarbsPacked = items.reduce((acc, i) => acc + (parseFloat(i.carbsG || i.carbs || i.carbs_g) || 0), 0);
+    const totalFatPacked = items.reduce((acc, i) => acc + (parseFloat(i.fatG || i.fat || i.fat_g) || 0), 0);
+    const totalFiberPacked = items.reduce((acc, i) => acc + (parseFloat(i.fiberG || i.fiber || i.fiber_g) || 0), 0);
 
     // Consumption percentage
     let pct = (meal.overallConsumptionPercentage !== null && meal.overallConsumptionPercentage !== undefined) ? Number(meal.overallConsumptionPercentage) : null;
@@ -7818,7 +7920,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:1.5rem; color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Loading eligible students...</td></tr>`;
 
     try {
-      const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "CLS-6070");
+      const classCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "");
       const res = await safeFetch(`/api/teacher/students/eligible?query=${encodeURIComponent(query)}&classCode=${encodeURIComponent(classCode)}`, {
         method: 'GET',
         headers: { 'Authorization': `Bearer ${state.token}` }
@@ -7871,7 +7973,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
             btn.addEventListener('click', async () => {
               const studentId = btn.getAttribute('data-student-id');
               const studentName = btn.getAttribute('data-student-name');
-              const currentClassCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "CLS-6070");
+              const currentClassCode = (state.activeClass && state.activeClass.classCode) ? state.activeClass.classCode : (state.currentTeacherClassCode || "");
 
               setButtonLoading(btn, true, 'Linking...');
               try {
@@ -7969,10 +8071,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const report = await res.json();
 
         const classTitleElem = document.getElementById('teacherReportsClassTitle');
-        if (classTitleElem) classTitleElem.textContent = (state.activeClass && state.activeClass.className) ? `${state.activeClass.className} Class` : "Grade 5 Class";
+        if (classTitleElem) classTitleElem.textContent = (state.activeClass && state.activeClass.className) ? `${state.activeClass.className} Class` : "Classroom";
 
         const teacherNameElem = document.getElementById('teacherReportsTeacherName');
-        if (teacherNameElem) teacherNameElem.textContent = (state.user && state.user.name) ? state.user.name : "Padmesh T";
+        if (teacherNameElem) teacherNameElem.textContent = (state.user && state.user.name) ? state.user.name : "Not assigned";
 
         function formatFriendlyDateRange(rawStr) {
           if (!rawStr) return 'Recent Period';
@@ -8200,7 +8302,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const pillCountPending = document.getElementById('triagePillCountPending');
         const pillCountLow = document.getElementById('triagePillCountLow');
         const pillCountClean = document.getElementById('triagePillCountClean');
-        if (pillCountAll) pillCountAll.textContent = attentionStudents.length;
+        if (pillCountAll) pillCountAll.textContent = triageData.length;
         if (pillCountPending) pillCountPending.textContent = pendingStudents.length;
         if (pillCountLow) pillCountLow.textContent = lowStudents.length;
         if (pillCountClean) pillCountClean.textContent = cleanStudents.length;
@@ -8230,7 +8332,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           currentTriageFilter = filter;
 
           let displayItems = [];
-          if (filter === 'all') displayItems = attentionStudents.length > 0 ? attentionStudents : triageData;
+          if (filter === 'all') displayItems = triageData;
           else if (filter === 'pending') displayItems = pendingStudents;
           else if (filter === 'low') displayItems = lowStudents;
           else if (filter === 'clean') displayItems = cleanStudents;
@@ -8442,8 +8544,8 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
                           stroke-dashoffset="${(213.6 * (1 - completionRate / 100)).toFixed(1)}" />
                 </svg>
                 <div class="radar-radial-label">
-                  <span class="radar-radial-value">${completionRate}%</span>
-                  <span class="radar-radial-sub">Cleared</span>
+                  <span class="radar-radial-value">${ratedCount > 0 ? `${completionRate}%` : '—'}</span>
+                  <span class="radar-radial-sub">${ratedCount > 0 ? 'Cleared' : 'No data'}</span>
                 </div>
               </div>
 
@@ -8451,10 +8553,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
                 <div class="radar-hero-title">
                   <span>Classroom Plate Clearance</span>
                   <span style="font-size:0.7rem; padding:1px 6px; border-radius:4px; background:rgba(255,255,255,0.06); color:var(--text-secondary); border:1px solid var(--border-subtle); font-weight:600;">
-                    ${completionRate >= 70 ? 'Optimal' : (completionRate >= 50 ? 'Moderate' : 'Needs Review')}
+                    ${ratedCount === 0 ? 'No data available' : (completionRate >= 70 ? 'Optimal' : (completionRate >= 50 ? 'Moderate' : 'Needs Review'))}
                   </span>
                 </div>
-                <div class="radar-hero-desc">Average classroom plate waste is <strong>${cappedWaste}%</strong> across all tracked meal sessions.</div>
+                <div class="radar-hero-desc">${ratedCount > 0 ? `Average classroom plate waste is <strong>${cappedWaste}%</strong> across ${ratedCount} tracked ${ratedCount === 1 ? 'session' : 'sessions'}.` : 'No verified meal records yet for this classroom.'}</div>
                 <div class="radar-stat-chips-row">
                   <span class="radar-stat-chip"><i class="fa-solid fa-utensils"></i> ${ratedCount} Logged</span>
                   <span class="radar-stat-chip"><i class="fa-solid fa-award"></i> ${cleanCount} Clean Plates</span>
@@ -8463,46 +8565,61 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
               </div>
             </div>
 
-            <!-- Macro Category Intake Spectrum -->
+            <!-- Macro Category Intake Spectrum (computed from real verified meals) -->
+            ${(() => {
+              const allItems = [];
+              const sourceMeals = (Array.isArray(state.teacherReportsMeals) && state.teacherReportsMeals.length > 0)
+                ? state.teacherReportsMeals
+                : ((Array.isArray(state.teacherClassOverviewMeals) && state.teacherClassOverviewMeals.length > 0)
+                  ? state.teacherClassOverviewMeals
+                  : (Array.isArray(state.currentMeals) ? state.currentMeals : []));
+              sourceMeals.forEach(m => {
+                const items = m.foodItems || m.meal_food_items || m.items || [];
+                const mealFallbackPct = (m.overallConsumptionPercentage !== null && m.overallConsumptionPercentage !== undefined)
+                  ? parseFloat(m.overallConsumptionPercentage)
+                  : (m.status === 'FULLY_CONSUMED' ? 100 : (m.status === 'PARTIALLY_CONSUMED' ? 50 : NaN));
+                if (Array.isArray(items)) {
+                  items.forEach(fi => {
+                    const name = (fi.foodName || fi.food_name || fi.name || '').trim().toLowerCase();
+                    let pct = parseFloat(fi.consumptionPercentage ?? fi.consumption_percentage);
+                    if (isNaN(pct)) pct = mealFallbackPct;
+                    if (!isNaN(pct) && name) {
+                      allItems.push({ name, pct });
+                    }
+                  });
+                }
+              });
+              const avgFor = (regex) => {
+                const matched = allItems.filter(i => regex.test(i.name));
+                if (matched.length === 0) return null;
+                return Math.round(matched.reduce((s, i) => s + i.pct, 0) / matched.length);
+              };
+              const staplesAvg = avgFor(/rice|roti|chapati|bread|sandwich|paratha|pulao|idli|dosa|pasta|noodle|wheat|oat|biryani|upma|poha/);
+              const proteinAvg = avgFor(/dal|paneer|egg|chicken|fish|bean|lentil|chickpea|sprout|tofu|milk|curd|yogurt|cheese|nut|peanut|sambar|rajma|chana/);
+              const vegAvg = avgFor(/veg|broccoli|carrot|cucumber|spinach|salad|tomato|pea|cabbage|sabzi|greens|lettuce|fruit|apple|banana|berry|mango|orange|grape|melon|pear|corn/);
+              const renderRow = (label, val, opacity) => `
+              <div class="radar-spectrum-row">
+                <div class="radar-spectrum-top">
+                  <span class="radar-spectrum-cat">${label}</span>
+                  <span class="radar-spectrum-val" style="color:${val === null ? 'var(--text-muted)' : 'var(--text-primary)'};">
+                    ${val === null ? 'No data yet' : `${val}% Cleared${val < 60 ? ' <small style="font-size:0.65rem; color:var(--text-muted);">(Needs Boost)</small>' : ''}`}
+                  </span>
+                </div>
+                <div class="radar-spectrum-track">
+                  <div class="radar-spectrum-bar" style="width:${val === null ? 0 : val}%; background:var(--primary); opacity:${opacity};"></div>
+                </div>
+              </div>`;
+              return `
             <div class="radar-spectrum-box">
               <div class="radar-spectrum-header">
                 <span><i class="fa-solid fa-layer-group" style="color:var(--text-muted);"></i> Food Category Intake Spectrum</span>
-                <span style="font-size:0.7rem; color:var(--text-muted); font-weight:500;">Classroom Aggregate</span>
+                <span style="font-size:0.7rem; color:var(--text-muted); font-weight:500;">${allItems.length > 0 ? `From ${allItems.length} logged items` : 'Waiting for verified meals'}</span>
               </div>
-
-              <!-- Grains & Staples -->
-              <div class="radar-spectrum-row">
-                <div class="radar-spectrum-top">
-                  <span class="radar-spectrum-cat">🍚 Staples &amp; Grains (Roti, Rice)</span>
-                  <span class="radar-spectrum-val" style="color:var(--text-primary);">86% Cleared</span>
-                </div>
-                <div class="radar-spectrum-track">
-                  <div class="radar-spectrum-bar" style="width:86%; background:var(--primary);"></div>
-                </div>
-              </div>
-
-              <!-- Proteins & Pulses -->
-              <div class="radar-spectrum-row">
-                <div class="radar-spectrum-top">
-                  <span class="radar-spectrum-cat">🫘 Proteins &amp; Pulses (Dal, Paneer)</span>
-                  <span class="radar-spectrum-val" style="color:var(--text-primary);">74% Cleared</span>
-                </div>
-                <div class="radar-spectrum-track">
-                  <div class="radar-spectrum-bar" style="width:74%; background:var(--primary); opacity:0.85;"></div>
-                </div>
-              </div>
-
-              <!-- Veggies & Salad -->
-              <div class="radar-spectrum-row">
-                <div class="radar-spectrum-top">
-                  <span class="radar-spectrum-cat">🥦 Vegetables &amp; Salad</span>
-                  <span class="radar-spectrum-val" style="color:var(--text-primary);">48% Cleared <small style="font-size:0.65rem; color:var(--text-muted);">(Needs Boost)</small></span>
-                </div>
-                <div class="radar-spectrum-track">
-                  <div class="radar-spectrum-bar" style="width:48%; background:var(--primary); opacity:0.65;"></div>
-                </div>
-              </div>
-            </div>
+              ${renderRow('🍚 Staples &amp; Grains', staplesAvg, 1)}
+              ${renderRow('🫘 Proteins &amp; Pulses', proteinAvg, 0.85)}
+              ${renderRow('🥦 Vegetables &amp; Fruits', vegAvg, 0.7)}
+            </div>`;
+            })()}
 
             <!-- Trends Callout -->
             <div class="radar-trends-grid">
@@ -9136,18 +9253,18 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       }
     } catch(e) {
       console.error("Failed to fetch students:", e);
-      state.children = JSON.parse(localStorage.getItem('chewchecker_children') || '[]');
+      state.children = JSON.parse(sessionStorage.getItem('chewchecker_children') || '[]');
     }
 
     if (state.children.length > 0) {
-      const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+      const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
       if (savedChildId) {
         state.selectedChild = state.children.find(c => c.id == savedChildId) || state.children[0];
       } else if (!state.selectedChild || !state.children.some(c => c.id === state.selectedChild.id)) {
         state.selectedChild = state.children[0];
       }
       if (state.selectedChild) {
-        localStorage.setItem('chewchecker_selected_child_id', state.selectedChild.id);
+        sessionStorage.setItem('chewchecker_selected_child_id', state.selectedChild.id);
       }
     }
 
@@ -9167,7 +9284,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const found = state.children.find(c => c.id == cid);
         if (found) {
           state.selectedChild = found;
-          localStorage.setItem('chewchecker_selected_child_id', cid);
+          sessionStorage.setItem('chewchecker_selected_child_id', cid);
           await updateParentDashboardFlow();
         }
       });
@@ -9310,6 +9427,43 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const btnQuickActionReports = document.getElementById('btnQuickActionReports');
     if (btnQuickActionReports) btnQuickActionReports.onclick = () => switchPane('leftover-tracker');
 
+    const obAcademicYearInput = document.getElementById('obTeacherAcademicYear');
+    if (obAcademicYearInput && !obAcademicYearInput.value.trim()) {
+      const now = new Date();
+      const y = now.getFullYear();
+      obAcademicYearInput.value = now.getMonth() >= 3 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+    }
+
+    // Personalized welcome message in Step 1 + auto-calculated Age from DOB
+    const obWelcomeText = document.getElementById('obWelcomeText');
+    if (obWelcomeText && state.user?.name) {
+      obWelcomeText.textContent = `Welcome, ${state.user.name}! Step 1 of 3: Add your child's basic details to calculate nutrition targets. You'll link a classroom in Step 2.`;
+    }
+    const obChildDobInput = document.getElementById('obChildDob');
+    const obChildAgePreview = document.getElementById('obChildAgePreview');
+    if (obChildDobInput && obChildAgePreview) {
+      obChildDobInput.addEventListener('change', () => {
+        const val = obChildDobInput.value;
+        if (!val) {
+          obChildAgePreview.style.display = 'none';
+          return;
+        }
+        const birth = new Date(val);
+        if (isNaN(birth.getTime())) return;
+        const today = new Date();
+        let ageYears = today.getFullYear() - birth.getFullYear();
+        const m = today.getMonth() - birth.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) ageYears--;
+        if (ageYears >= 0 && ageYears < 25) {
+          obChildAgePreview.textContent = `Calculated age: ${ageYears} ${ageYears === 1 ? 'year' : 'years'}`;
+          obChildAgePreview.style.display = 'block';
+        } else {
+          obChildAgePreview.textContent = 'Please check date of birth';
+          obChildAgePreview.style.display = 'block';
+        }
+      });
+    }
+
     const childForm = document.getElementById('onboardingChildForm');
     if (childForm) {
       childForm.addEventListener('submit', async (e) => {
@@ -9318,17 +9472,17 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const payload = {
           name: document.getElementById('obChildName').value.trim(),
           rollNumber: document.getElementById('obChildRoll').value.trim() || null,
-          gender: document.getElementById('obChildGender').value,
+          gender: document.getElementById('obChildGender').value || null,
           dateOfBirth: document.getElementById('obChildDob').value,
           bloodGroup: document.getElementById('obChildBlood').value.trim() || null,
           heightCm: parseFloat(document.getElementById('obChildHeight').value),
           weightKg: parseFloat(document.getElementById('obChildWeight').value),
-          classCode: document.getElementById('obChildClass').value.trim().toUpperCase(),
-          relationship: document.getElementById('obChildRelation').value
+          classCode: null, // Moved exclusively to Step 2
+          relationship: document.getElementById('obChildRelation').value || null
         };
 
         setButtonLoading(submitBtn, true, 'Saving...');
-        showToast("Saving child profile to backend...", "info");
+        showToast("Saving child profile...", "info");
 
         try {
           const res = await safeFetch('/api/parent/student', {
@@ -9341,25 +9495,52 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           });
           if (res.ok) {
             const newChild = await res.json();
-            showToast(`Created ${newChild.name}'s profile!`);
+            showToast(`Created ${newChild.name}'s profile! Now link a classroom or skip for later.`);
             await refreshParentChildren();
-            
+
             state.selectedChild = state.children.find(c => c.id === newChild.id) || newChild;
-            localStorage.setItem('chewchecker_selected_child_id', state.selectedChild.id);
-            
+            sessionStorage.setItem('chewchecker_selected_child_id', state.selectedChild.id);
+
             childForm.reset();
-            try { await sendAutomaticWelcomeMessageToTeacher(newChild); } catch(we) { console.warn(we); }
+            if (obChildAgePreview) obChildAgePreview.style.display = 'none';
+            // Do NOT send welcome message in Step 1 — only after classroom linking in Step 2
             await updateParentDashboardFlow();
           } else {
             const errData = await res.json().catch(() => ({}));
-            showToast(`Failed: ${errData.message || 'Check Class Code details.'}`, "error");
+            showToast(`Failed: ${errData.message || 'Please check your child profile details.'}`, "error");
           }
         } catch(e) {
           console.error(e);
-          showToast(`Error: ${e.message || 'Connecting to School Service'}`, "error");
+          showToast(`Error: ${e.message || 'Unable to save child profile'}`, "error");
         } finally {
           setButtonLoading(submitBtn, false);
         }
+      });
+    }
+
+    const btnSkipClassLink = document.getElementById('btnSkipClassLink');
+    if (btnSkipClassLink) {
+      btnSkipClassLink.addEventListener('click', () => {
+        if (state.selectedChild?.id) {
+          localStorage.setItem(`chewchecker_skip_class_${state.selectedChild.id}`, '1');
+        }
+        document.getElementById('parentOnboardingState2')?.classList.add('hidden');
+        document.getElementById('parentOnboardingState4')?.classList.remove('hidden');
+        showToast("Classroom linking skipped. You can connect anytime from Child Profiles.", "info");
+      });
+    }
+
+    const btnSkipLunchbox = document.getElementById('btnSkipLunchbox');
+    if (btnSkipLunchbox) {
+      btnSkipLunchbox.addEventListener('click', async () => {
+        if (state.selectedChild?.id) {
+          localStorage.setItem(`chewchecker_skip_lb_${state.selectedChild.id}`, '1');
+        }
+        document.getElementById('parentOnboardingState4')?.classList.add('hidden');
+        document.getElementById('parentOnboardingWizardHeader')?.classList.add('hidden');
+        document.getElementById('parentStudentInfoCard')?.classList.remove('hidden');
+        showToast("You can add lunchbox measurements anytime under My Lunchboxes.", "info");
+        await updateParentDashboardFlow();
       });
     }
 
@@ -9560,7 +9741,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           const selected = state.children.find(c => c.id === childId);
           if (selected) {
             state.selectedChild = selected;
-            localStorage.setItem('chewchecker_selected_child_id', selected.id);
+            sessionStorage.setItem('chewchecker_selected_child_id', selected.id);
             selector.value = selected.id;
             if (customDropdown) customDropdown.classList.remove('open');
             await updateParentDashboardFlow();
@@ -9589,9 +9770,20 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
   }
 
   function calculateLunchTargets(student) {
+    if (!student) {
+      return {
+        dailyCal: 0, lunchCalTarget: 0,
+        dailyProtein: 0, lunchProteinTarget: 0,
+        dailyFibre: 0, lunchFibreTarget: 0,
+        dailyCarbs: 0, lunchCarbsTarget: 0,
+        dailyFat: 0, lunchFatTarget: 0,
+        bmi: "N/A", bmiStatus: "N/A", age: null
+      };
+    }
+
     const age = calculateAge(student.dateOfBirth);
-    const weight = parseFloat(student.weightKg) || 0;
-    const height = parseFloat(student.heightCm) || 0;
+    const weight = parseFloat(student.weightKg ?? student.weight_kg) || 0;
+    const height = parseFloat(student.heightCm ?? student.height_cm) || 0;
 
     let bmi = "N/A";
     let bmiStatus = "N/A";
@@ -9602,17 +9794,32 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       else bmiStatus = 'Normal';
     }
 
+    const pick = (...vals) => {
+      for (const v of vals) {
+        const n = parseFloat(v);
+        if (!isNaN(n) && n > 0) return Math.round(n);
+      }
+      return 0;
+    };
+
+    // Single source of truth: read stored flat OR nested Supabase target objects
+    const dailyCal = pick(student.dailyCalories, student.daily_calories, student.dailyTarget?.calories);
+    const dailyProtein = pick(student.dailyProtein, student.daily_protein, student.dailyTarget?.protein);
+    const dailyCarbs = pick(student.dailyCarbs, student.daily_carbs, student.dailyTarget?.carbs);
+    const dailyFat = pick(student.dailyFat, student.daily_fat, student.dailyTarget?.fat);
+    const dailyFibre = pick(student.dailyFiber, student.daily_fiber, student.dailyTarget?.fiber);
+
     return {
-      dailyCal: student.dailyCalories || 0,
-      lunchCalTarget: student.lunchCalories || 0,
-      dailyProtein: student.dailyProtein || 0,
-      lunchProteinTarget: student.lunchProtein || 0,
-      dailyFibre: student.dailyFiber || 0,
-      lunchFibreTarget: student.lunchFiber || 0,
-      dailyCarbs: student.dailyCarbs || 0,
-      lunchCarbsTarget: student.lunchCarbs || 0,
-      dailyFat: student.dailyFat || 0,
-      lunchFatTarget: student.lunchFat || 0,
+      dailyCal,
+      lunchCalTarget: pick(student.lunchCalories, student.lunch_calories, student.lunchTarget?.calories),
+      dailyProtein,
+      lunchProteinTarget: pick(student.lunchProtein, student.lunch_protein, student.lunchTarget?.protein),
+      dailyFibre,
+      lunchFibreTarget: pick(student.lunchFiber, student.lunch_fiber, student.lunchTarget?.fiber),
+      dailyCarbs,
+      lunchCarbsTarget: pick(student.lunchCarbs, student.lunch_carbs, student.lunchTarget?.carbs),
+      dailyFat,
+      lunchFatTarget: pick(student.lunchFat, student.lunch_fat, student.lunchTarget?.fat),
       bmi,
       bmiStatus,
       age
@@ -9620,15 +9827,16 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
   }
 
   function calculateAge(dobStr) {
-    if (!dobStr) return 8;
+    if (!dobStr) return null;
     const birth = new Date(dobStr);
+    if (isNaN(birth.getTime())) return null;
     const now = new Date();
     let age = now.getFullYear() - birth.getFullYear();
     const m = now.getMonth() - birth.getMonth();
     if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) {
       age--;
     }
-    return Math.max(1, age);
+    return age >= 0 ? age : null;
   }
 
   async function updateParentDashboardFlow() {
@@ -9664,7 +9872,11 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       return;
     }
 
-    if (childSelectorBar) childSelectorBar.classList.remove('hidden');
+    if (childSelectorBar) {
+      // Hide redundant child switcher when parent has only 1 child to avoid duplicate child names
+      if (state.children.length > 1) childSelectorBar.classList.remove('hidden');
+      else childSelectorBar.classList.add('hidden');
+    }
     if (state1) state1.classList.add('hidden');
 
     populateChildSelectorDropdown();
@@ -9672,7 +9884,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const child = state.selectedChild || state.children[0];
     state.selectedChild = child;
     if (child && child.id) {
-      localStorage.setItem('chewchecker_selected_child_id', child.id);
+      sessionStorage.setItem('chewchecker_selected_child_id', child.id);
     }
 
     if (infoCard) {
@@ -9690,10 +9902,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       if (elDashName) elDashName.textContent = child.name;
 
       const elDashClassBadge = document.getElementById('dashChildClassBadge');
-      if (elDashClassBadge) elDashClassBadge.textContent = child.className || child.classCode || 'Classroom';
+      if (elDashClassBadge) elDashClassBadge.textContent = child.className || child.classCode || 'Classroom not linked';
 
       const elDashSchool = document.getElementById('dashChildSchool');
-      if (elDashSchool) elDashSchool.textContent = (child.schoolName && child.schoolName !== 'N/A') ? child.schoolName : 'Greenwood International School';
+      if (elDashSchool) elDashSchool.textContent = (child.schoolName && child.schoolName !== 'N/A') ? child.schoolName : 'Linked via classroom code';
 
       const resolvedCode = child.studentCode || (child.id ? `STU-${child.id}` : (child.studentId ? `STU-${child.studentId}` : '--'));
       const elDashCode = document.getElementById('dashChildCode');
@@ -9701,6 +9913,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     }
 
     const isLinked = !!(child.classCode || child.className);
+    const hasSkippedClass = !!(child.id && localStorage.getItem(`chewchecker_skip_class_${child.id}`) === '1');
     const linkBadge = document.getElementById('linkStatusBadge');
     if (linkBadge) {
       if (isLinked) {
@@ -9708,15 +9921,15 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         linkBadge.innerHTML = `<i class="fa-solid fa-circle-check"></i> Linked to Classroom`;
       } else {
         linkBadge.className = 'badge-status badge-missed';
-        linkBadge.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> Not Linked to Classroom`;
+        linkBadge.innerHTML = `<i class="fa-solid fa-link-slash"></i> Classroom Not Linked`;
       }
     }
 
-    if (!isLinked) {
+    if (!isLinked && !hasSkippedClass) {
       if (state2) state2.classList.remove('hidden');
       if (state4) state4.classList.add('hidden');
       if (dashboardContent) dashboardContent.classList.add('hidden');
-      
+
       if (wizardHeader) wizardHeader.classList.remove('hidden');
       if (welcomeHeader) welcomeHeader.classList.add('hidden');
       if (step1) step1.className = "onboarding-step completed";
@@ -9733,7 +9946,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     if (welcomeHeader) welcomeHeader.classList.remove('hidden');
 
-    // Wire Quick Actions Shortcut Bar (Change 6)
+    // Wire Quick Actions Shortcut Bar with prerequisite gating
     const btnQuickUpload = document.getElementById('btnQuickActionUpload');
     if (btnQuickUpload) {
       btnQuickUpload.onclick = () => switchPane('ai-scanner');
@@ -9741,7 +9954,13 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     const btnQuickMessage = document.getElementById('btnQuickActionMessage');
     if (btnQuickMessage) {
-      btnQuickMessage.onclick = () => switchPane('messaging');
+      btnQuickMessage.onclick = () => {
+        if (!isLinked || !child.teacherId) {
+          showToast("Link your child to a classroom first to message their teacher.", "warning");
+          return;
+        }
+        switchPane('messaging');
+      };
     }
 
     const btnQuickReports = document.getElementById('btnQuickActionReports');
@@ -10637,6 +10856,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
   function getEffectiveMealConsumption(meal) {
     if (!meal) return null;
+    if (meal.status === 'PRE_MEAL_UPLOADED' || meal.status === 'PENDING_LEFTOVER_ANALYSIS') return null;
     if (meal.overallConsumptionPercentage !== null && meal.overallConsumptionPercentage !== undefined) {
       return Math.round(Number(meal.overallConsumptionPercentage));
     }
@@ -10671,13 +10891,17 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     // 1. Active Child Context
     const child = state.selectedChild || (state.children && state.children.length > 0 ? state.children[0] : null);
+    const repAvatar = document.getElementById('reportsActiveChildAvatar');
+    const repName = document.getElementById('reportsActiveChildName');
+    const repClass = document.getElementById('reportsActiveChildClass');
     if (child) {
-      const repAvatar = document.getElementById('reportsActiveChildAvatar');
-      const repName = document.getElementById('reportsActiveChildName');
-      const repClass = document.getElementById('reportsActiveChildClass');
       if (repAvatar) repAvatar.textContent = (child.name || 'S').trim().charAt(0).toUpperCase();
       if (repName) repName.textContent = child.name;
       if (repClass) repClass.textContent = child.className ? `(${child.className})` : (child.classCode ? `(${child.classCode})` : '');
+    } else {
+      if (repAvatar) repAvatar.textContent = '—';
+      if (repName) repName.textContent = 'No child selected';
+      if (repClass) repClass.textContent = '';
     }
 
     if (!Array.isArray(meals)) meals = [];
@@ -10703,7 +10927,9 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     // Top 4 Actionable KPI Metric Cards
     if (elAvgClearance) {
-      elAvgClearance.innerHTML = verifiedMeals.length > 0 ? `<span>${avgClearance}%</span>` : '—';
+      elAvgClearance.innerHTML = verifiedMeals.length > 0
+        ? `<span>${avgClearance}%</span>`
+        : '<span style="font-size:0.85rem;">No data available</span>';
       elAvgClearance.style.color = verifiedMeals.length > 0 ? 'var(--accent-green)' : 'var(--text-muted)';
     }
     if (elAvgStatus) elAvgStatus.textContent = verifiedMeals.length > 0 ? 'Verified consumption rate' : 'Waiting for first meal evaluation';
@@ -10760,8 +10986,8 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     // --- AI NUTRITION INSIGHTS SECTION ---
     const targetObj = (typeof calculateLunchTargets === 'function' && child) ? calculateLunchTargets(child) : {};
-    const targetCal = targetObj.lunchCalTarget || targetObj.dailyCal || (child && child.lunchCalories) || 550;
-    const targetProt = targetObj.lunchProteinTarget || targetObj.dailyProtein || (child && child.lunchProtein) || 20;
+    const targetCal = targetObj.lunchCalTarget || targetObj.dailyCal || 0;
+    const targetProt = targetObj.lunchProteinTarget || targetObj.dailyProtein || 0;
     let totalConsumedCals = 0;
     let totalConsumedProts = 0;
     const foodItemIntakeMap = {};
@@ -10789,7 +11015,9 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     // Nutrition Quality Score Calculation
     const calScore = targetCal > 0 ? Math.min(100, Math.round((avgConsumedCal / targetCal) * 100)) : 80;
     const protScore = targetProt > 0 ? Math.min(100, Math.round((avgConsumedProt / targetProt) * 100)) : 80;
-    const compositeScore = Math.round((calScore * 0.45) + (protScore * 0.35) + ((avgClearance || 75) * 0.2));
+        const compositeScore = (sortedMeals.length > 0 && verifiedMeals.length > 0)
+          ? Math.round((calScore * 0.45) + (protScore * 0.35) + (avgClearance * 0.2))
+          : 0;
 
     const scoreBadge = document.getElementById('nutritionistScoreBadge');
     if (scoreBadge) {
@@ -10821,12 +11049,16 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     const elTrend = document.getElementById('nutrClearanceTrend');
     if (elTrend) {
-      elTrend.textContent = avgClearance >= 80 ? `${avgClearance}% Avg (Consistently cleans plate)` : (avgClearance >= 50 ? `${avgClearance}% Avg (Balanced appetite)` : `${avgClearance}% Avg (Portion support advised)`);
+      elTrend.textContent = sortedMeals.length >= 3
+        ? (avgClearance >= 80 ? `${avgClearance}% Avg (Consistently cleans plate)` : (avgClearance >= 50 ? `${avgClearance}% Avg (Balanced appetite)` : `${avgClearance}% Avg (Portion support advised)`))
+        : (sortedMeals.length > 0 ? `${avgClearance}% Avg (${sortedMeals.length} ${sortedMeals.length === 1 ? 'meal' : 'meals'} logged)` : 'Not enough data yet');
     }
 
     const elAdvice = document.getElementById('nutritionistRecommendations');
     if (elAdvice) {
-      if (avgClearance >= 80) {
+      if (sortedMeals.length < 3) {
+        elAdvice.textContent = `Log at least 3 meals to generate consistent eating insights (${sortedMeals.length} logged so far).`;
+      } else if (avgClearance >= 80) {
         elAdvice.textContent = `Great eating consistency! ${child ? child.name : 'Your child'} is meeting caloric and protein targets steadily.`;
       } else {
         elAdvice.textContent = `Good overall progress! Try adding a mild yogurt dip with vegetables to increase side dish clearance.`;
@@ -10853,9 +11085,14 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           const eatenPercent = getEffectiveMealConsumption(meal);
           const items = meal.foodItems || [];
           const foodNames = items.map(f => f.foodName).join(', ') || 'Lunchbox Meal';
-          const totalCal = Math.round(items.reduce((acc, f) => acc + (parseFloat(f.calories) || 0), 0)) || targetCal;
+          const packedCal = Math.round(items.reduce((acc, f) => acc + (parseFloat(f.calories) || 0), 0)) || targetCal || 0;
+          const consumedCal = (!isPending && eatenPercent !== null) ? Math.round(packedCal * (eatenPercent / 100)) : null;
           const totalProt = items.reduce((acc, f) => acc + (parseFloat(f.proteinG || f.protein) || 0), 0);
-          const protFormatted = totalProt > 0 ? (totalProt % 1 === 0 ? `${totalProt.toFixed(0)}g` : `${totalProt.toFixed(1)}g`) : '15g';
+          const consumedProt = (!isPending && eatenPercent !== null && totalProt > 0) ? (totalProt * (eatenPercent / 100)) : null;
+          const fmtG = (val) => (val % 1 === 0 ? `${val.toFixed(0)}g` : `${val.toFixed(1)}g`);
+          const protSummary = totalProt > 0
+            ? (consumedProt !== null ? `${fmtG(consumedProt)} / ${fmtG(totalProt)} protein` : `${fmtG(totalProt)} protein packed`)
+            : 'Protein —';
 
           let badgeMarkup = '';
           if (isPending || eatenPercent === null) {
@@ -10885,10 +11122,12 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
               </div>
               <div class="simplified-meal-stats" style="display:flex; align-items:center; gap:0.85rem; flex-wrap:wrap;">
                 <div class="simplified-meal-stat-item">
-                  <strong>${totalCal}</strong> kcal
+                  ${consumedCal !== null
+                    ? `<strong>${packedCal} kcal</strong> packed · <strong>${consumedCal} kcal</strong> consumed`
+                    : `<strong>${packedCal} kcal</strong> packed`}
                 </div>
                 <div class="simplified-meal-stat-item" style="color:#10B981;">
-                  <strong>${protFormatted}</strong> Protein
+                  <strong>${protSummary}</strong>
                 </div>
                 <div>
                   ${badgeMarkup}
@@ -11021,7 +11260,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           state.children = await res.json() || [];
         }
       } catch(e) {
-        state.children = JSON.parse(localStorage.getItem('chewchecker_children') || '[]');
+        state.children = JSON.parse(sessionStorage.getItem('chewchecker_children') || '[]');
       }
     }
 
@@ -11029,7 +11268,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       if (childId) {
         state.selectedChild = state.children.find(c => c.id == childId) || state.selectedChild || state.children[0];
       } else if (!state.selectedChild) {
-        const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+        const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
         if (savedChildId) {
           state.selectedChild = state.children.find(c => c.id == savedChildId) || state.children[0];
         } else {
@@ -11429,9 +11668,13 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     });
     const avgProt = mealsWithProt > 0 ? Math.round(totalProtConsumed / mealsWithProt) : 0;
 
-    if (avgProt >= targetProt * 0.85) {
-      strengths.push(`Protein target consistently achieved (~${avgProt}g / ${targetProt}g)`);
-    } else if (avgProt > 0 && avgProt < targetProt * 0.75) {
+    if (avgProt >= targetProt * 0.85 && targetProt > 0) {
+      if (validMeals.length >= 3) {
+        strengths.push(`Protein target consistently achieved (~${avgProt}g / ${targetProt}g across ${validMeals.length} meals)`);
+      } else {
+        strengths.push(`Protein target met in logged ${validMeals.length === 1 ? 'meal' : `${validMeals.length} meals`} (~${avgProt}g / ${targetProt}g) — log 3+ meals to confirm trends`);
+      }
+    } else if (avgProt > 0 && targetProt > 0 && avgProt < targetProt * 0.75) {
       attentions.push(`Average protein (~${avgProt}g) is below the ${targetProt}g lunchtime target`);
     }
 
@@ -11471,20 +11714,20 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       const hasVeg = /veg|spinach|carrot|broccoli|peas|salad|beans|pulao|sabzi|curry|cucumber|tomato/i.test(allFoodText);
 
       if (hasFruit) {
-        strengths.push("Fresh fruit servings included regularly");
-      } else if (validMeals.length >= 2) {
+        strengths.push(validMeals.length >= 3 ? "Fresh fruit servings included regularly" : "Fresh fruit included in recent meal");
+      } else if (validMeals.length >= 3) {
         attentions.push("Consider adding one fresh fruit serving to lunchboxes");
       }
 
       if (hasHydration) {
-        strengths.push("Hydrating foods included in lunchboxes");
-      } else if (validMeals.length >= 2) {
+        strengths.push(validMeals.length >= 3 ? "Hydrating foods included regularly" : "Hydrating food included in recent meal");
+      } else if (validMeals.length >= 3) {
         attentions.push("Include water-rich sides like cucumber or watermelon");
       }
 
       if (hasVeg) {
-        strengths.push("Vegetables consistently packed in meals");
-      } else if (validMeals.length >= 2) {
+        strengths.push(validMeals.length >= 3 ? "Vegetables consistently packed in meals" : "Vegetables included in recent meal");
+      } else if (validMeals.length >= 3) {
         attentions.push("Vegetable intake could be increased");
       }
     }
@@ -11685,7 +11928,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           const fetchedStudents = await res.json() || [];
           state.children = fetchedStudents;
           state.linkedStudents = fetchedStudents;
-          localStorage.setItem('chewchecker_children', JSON.stringify(fetchedStudents));
+          sessionStorage.setItem('chewchecker_children', JSON.stringify(fetchedStudents));
         }
       } catch (e) {
         console.error("Error auto-fetching students in initChildrenModule:", e);
@@ -11722,7 +11965,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       countBadge.textContent = `${students.length} ${students.length === 1 ? 'Child' : 'Children'}`;
     }
 
-    const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+    const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
     const foundSaved = savedChildId ? students.find(s => s.id == savedChildId) : null;
     childrenModuleData.selectedStudentId = state.selectedChild?.id || foundSaved?.id || students[0].id;
 
@@ -11746,7 +11989,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       countText.textContent = `${students.length} ${students.length === 1 ? 'Registered Child' : 'Registered Children'}`;
     }
 
-    const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+    const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
     const foundSaved = savedChildId ? students.find(s => s.id == savedChildId) : null;
     childrenModuleData.selectedStudentId = state.selectedChild?.id || foundSaved?.id || students[0].id;
     const activeStudentId = childrenModuleData.selectedStudentId;
@@ -11755,10 +11998,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       const isActive = (student.id == activeStudentId);
       const cls = student.studentClass;
       const rawTeacher = student.teacherName || (cls && cls.teacherName ? cls.teacherName : null);
-      const teacherName = (rawTeacher && rawTeacher !== 'N/A' && rawTeacher !== 'null' && rawTeacher !== '') ? rawTeacher : 'Not Assigned';
-      const classInfo = cls ? `${cls.className || cls.classCode}` : (student.className || student.classCode || 'Grade 5 B');
-      const academicLine = `${classInfo} • Class Teacher: ${teacherName}`;
-      const schoolName = (student.school && student.school.name) ? student.school.name : (student.schoolName || 'Greenwood International School');
+      const teacherName = (rawTeacher && rawTeacher !== 'N/A' && rawTeacher !== 'null' && rawTeacher !== '') ? rawTeacher : 'Not assigned';
+      const classInfo = cls ? `${cls.className || cls.classCode}` : (student.className || student.classCode || 'Not linked yet');
+      const academicLine = `${classInfo} • Teacher: ${teacherName}`;
+      const schoolName = (student.school && student.school.name) ? student.school.name : (student.schoolName || 'Not linked yet');
       const initialLetter = (student.name || 'S').trim().charAt(0).toUpperCase();
 
       // Format Date of Birth & Age
@@ -11890,7 +12133,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         if (found) {
           childrenModuleData.selectedStudentId = id;
           state.selectedChild = found;
-          localStorage.setItem('chewchecker_selected_child_id', id);
+          sessionStorage.setItem('chewchecker_selected_child_id', id);
           await renderChildrenSectionA();
           await renderChildrenSectionB();
           await updateScannerPresetDropdown(id);
@@ -11965,7 +12208,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       return;
     }
 
-    const savedChildId = localStorage.getItem('chewchecker_selected_child_id');
+    const savedChildId = sessionStorage.getItem('chewchecker_selected_child_id');
     const foundSaved = savedChildId ? students.find(s => String(s.id) === String(savedChildId)) : null;
 
     // Priority: childrenModuleData.selectedStudentId -> state.selectedChild -> saved child -> first student
@@ -11999,7 +12242,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
               if (matched) {
                 childrenModuleData.selectedStudentId = matched.id;
                 state.selectedChild = matched;
-                localStorage.setItem('chewchecker_selected_child_id', String(matched.id));
+                sessionStorage.setItem('chewchecker_selected_child_id', String(matched.id));
                 await renderChildrenSectionB();
               }
             }

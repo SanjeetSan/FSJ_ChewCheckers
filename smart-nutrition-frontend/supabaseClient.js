@@ -233,10 +233,28 @@ export async function supabaseUpdateProfile(userId, profileData) {
 }
 
 /**
+ * Fetch Schools list directly from Supabase
+ */
+export async function supabaseGetSchools() {
+  try {
+    const { data, error } = await supabase
+      .from('schools')
+      .select('id, name')
+      .order('name', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  } catch (err) {
+    console.error('Supabase fetch schools error:', err);
+    throw err;
+  }
+}
+
+/**
  * Fetch Children for Parent
  */
 export async function supabaseGetParentChildren(parentId) {
   try {
+    if (!parentId) return [];
     const { data, error } = await supabase
       .from('parent_student')
       .select(`
@@ -296,54 +314,56 @@ export async function supabaseGetParentChildren(parentId) {
       const c = s.class || {};
       const sc = s.school || {};
       const t = c.teacher || {};
-      const resolvedTeacherName = t.name || 'Class Teacher';
-      const classNameFormatted = c.class_name ? `${c.class_name} - ${c.section || 'A'}` : 'Grade 5 - B';
+      const resolvedTeacherName = t.name || null;
+      const classNameFormatted = c.class_name
+        ? (c.section ? `${c.class_name} - ${c.section}` : c.class_name)
+        : null;
       return {
         id: s.id,
         studentId: s.id,
         name: s.name,
         studentCode: s.student_code,
-        gender: s.gender,
-        dateOfBirth: s.date_of_birth,
-        bloodGroup: s.blood_group,
+        gender: s.gender || null,
+        dateOfBirth: s.date_of_birth || null,
+        bloodGroup: s.blood_group || null,
         heightCm: s.height_cm,
         weightKg: s.weight_kg,
-        rollNumber: s.roll_number,
+        rollNumber: s.roll_number || null,
         className: classNameFormatted,
-        classCode: c.class_code || 'CLS-6070',
-        classId: c.id,
+        classCode: c.class_code || null,
+        classId: c.id || null,
         teacherId: t.id || null,
         teacherEmail: t.email || '',
-        studentClass: {
+        studentClass: c.id ? {
           id: c.id,
-          className: c.class_name,
-          classCode: c.class_code || 'CLS-6070',
-          section: c.section,
+          className: c.class_name || null,
+          classCode: c.class_code || null,
+          section: c.section || null,
           teacherName: resolvedTeacherName
-        },
+        } : null,
         teacherName: resolvedTeacherName,
-        schoolName: sc.name || 'Greenwood International School',
-        schoolId: sc.id,
-        relationship: row.relationship || 'Parent',
-        lunchboxLength: s.box_length || 20,
-        lunchboxWidth: s.box_width || 15,
-        lunchboxDepth: s.box_depth || 5,
-        lunchboxCapacity: s.box_volume || 750,
-        lunchboxShape: s.box_shape || 'RECTANGULAR',
-        lunchboxCompartments: s.box_compartments || 3,
+        schoolName: sc.name || null,
+        schoolId: sc.id || null,
+        relationship: row.relationship || null,
+        lunchboxLength: s.box_length || null,
+        lunchboxWidth: s.box_width || null,
+        lunchboxDepth: s.box_depth || null,
+        lunchboxCapacity: s.box_volume || null,
+        lunchboxShape: s.box_shape || null,
+        lunchboxCompartments: s.box_compartments || null,
         dailyTarget: {
-          calories: s.daily_calories || 1500,
-          protein: s.daily_protein || 45,
-          carbs: s.daily_carbs || 190,
-          fat: s.daily_fat || 50,
-          fiber: s.daily_fiber || 22
+          calories: s.daily_calories ?? null,
+          protein: s.daily_protein ?? null,
+          carbs: s.daily_carbs ?? null,
+          fat: s.daily_fat ?? null,
+          fiber: s.daily_fiber ?? null
         },
         lunchTarget: {
-          calories: s.lunch_calories || 500,
-          protein: s.lunch_protein || 18,
-          carbs: s.lunch_carbs || 65,
-          fat: s.lunch_fat || 16,
-          fiber: s.lunch_fiber || 8
+          calories: s.lunch_calories ?? null,
+          protein: s.lunch_protein ?? null,
+          carbs: s.lunch_carbs ?? null,
+          fat: s.lunch_fat ?? null,
+          fiber: s.lunch_fiber ?? null
         }
       };
     });
@@ -357,52 +377,99 @@ export async function supabaseGetParentChildren(parentId) {
  * Add Child for Parent
  */
 export async function supabaseAddChild(parentId, childData) {
+  let createdStudentId = null;
   try {
-    let classId = 3; // default Grade 5 B
-    let schoolId = 1;
-    if (childData.classCode) {
-      const { data: cls } = await supabase
-        .from('classes')
-        .select('id, school_id')
-        .eq('class_code', childData.classCode.trim().toUpperCase())
-        .maybeSingle();
-      if (cls) {
-        classId = cls.id;
-        if (cls.school_id) schoolId = cls.school_id;
+    if (!parentId) {
+      throw new Error('Authentication required to register a child profile.');
+    }
+
+    const cleanName = (childData.name || '').trim();
+    if (!cleanName) {
+      throw new Error("Child's full name is required.");
+    }
+
+    // Explicit relationship selection required by parent_student NOT NULL schema
+    const cleanRelationship = (childData.relationship || '').trim().toUpperCase();
+    const allowedRelationships = ['MOTHER', 'FATHER', 'GUARDIAN'];
+    if (!cleanRelationship || !allowedRelationships.includes(cleanRelationship)) {
+      throw new Error('Please select your relationship to the child (Mother, Father, or Guardian).');
+    }
+
+    // Prevent duplicate child creation for the same parent on retry
+    if (childData.dateOfBirth) {
+      const { data: existingLinks, error: dupErr } = await supabase
+        .from('parent_student')
+        .select('student:students(id, name, date_of_birth, student_code)')
+        .eq('parent_id', parentId);
+      if (!dupErr && Array.isArray(existingLinks)) {
+        const duplicate = existingLinks.find(row => {
+          const st = row.student;
+          return st &&
+            (st.name || '').trim().toLowerCase() === cleanName.toLowerCase() &&
+            String(st.date_of_birth || '').slice(0, 10) === String(childData.dateOfBirth).slice(0, 10);
+        });
+        if (duplicate) {
+          throw new Error(`A profile for "${cleanName}" with that date of birth already exists (${duplicate.student.student_code}).`);
+        }
       }
     }
 
-    const studentCode = 'STU-' + Math.floor(100000 + Math.random() * 900000);
-    const weight = parseFloat(childData.weightKg) || 30;
-    const calories = Math.round(weight * 48);
-    const protein = Math.round(weight * 1.1);
-    const carbs = Math.round((calories * 0.55) / 4);
-    const fat = Math.round((calories * 0.25) / 9);
-    const fiber = Math.round(calories / 90);
+    let classId = null;
+    let schoolId = childData.schoolId ? Number(childData.schoolId) : null;
+    let resolvedClass = null;
 
-    const lunchCal = Math.round(calories * 0.35);
-    const lunchProt = Math.round(protein * 0.35);
-    const lunchCarbs = Math.round(carbs * 0.35);
-    const lunchFat = Math.round(fat * 0.35);
-    const lunchFiber = Math.round(fiber * 0.35);
+    if (childData.classCode && childData.classCode.trim()) {
+      const normalizedCode = childData.classCode.trim().toUpperCase();
+      const { data: cls, error: clsErr } = await supabase
+        .from('classes')
+        .select('id, class_name, section, class_code, school_id, school:schools(id, name), teacher:teacher_id(id, name, email)')
+        .eq('class_code', normalizedCode)
+        .maybeSingle();
+
+      if (clsErr) throw clsErr;
+      if (!cls) {
+        throw new Error(`Classroom code "${normalizedCode}" was not found. Please check with the teacher or connect later.`);
+      }
+      classId = cls.id;
+      resolvedClass = cls;
+      if (cls.school_id) schoolId = cls.school_id;
+    }
+
+    const studentCode = 'STU-' + Math.floor(100000 + Math.random() * 900000);
+    const parsedWeight = parseFloat(childData.weightKg);
+    const hasWeight = !isNaN(parsedWeight) && parsedWeight > 0;
+    const parsedHeight = parseFloat(childData.heightCm);
+    const hasHeight = !isNaN(parsedHeight) && parsedHeight > 0;
+
+    const calories = hasWeight ? Math.round(parsedWeight * 48) : null;
+    const protein = hasWeight ? Math.round(parsedWeight * 1.1) : null;
+    const carbs = calories !== null ? Math.round((calories * 0.55) / 4) : null;
+    const fat = calories !== null ? Math.round((calories * 0.25) / 9) : null;
+    const fiber = calories !== null ? Math.round(calories / 90) : null;
+
+    const lunchCal = calories !== null ? Math.round(calories * 0.35) : null;
+    const lunchProt = protein !== null ? Math.round(protein * 0.35) : null;
+    const lunchCarbs = carbs !== null ? Math.round(carbs * 0.35) : null;
+    const lunchFat = fat !== null ? Math.round(fat * 0.35) : null;
+    const lunchFiber = fiber !== null ? Math.round(fiber * 0.35) : null;
 
     const studentPayload = {
-      name: (childData.name || 'Student').trim(),
+      name: (childData.name || '').trim(),
       student_code: studentCode,
-      gender: childData.gender || 'Male',
-      date_of_birth: childData.dateOfBirth || '2015-05-10',
-      blood_group: childData.bloodGroup || 'O+',
-      height_cm: parseFloat(childData.heightCm) || 135,
-      weight_kg: weight,
+      gender: childData.gender || null,
+      date_of_birth: childData.dateOfBirth || null,
+      blood_group: childData.bloodGroup ? childData.bloodGroup.trim().toUpperCase() : null,
+      height_cm: hasHeight ? parsedHeight : null,
+      weight_kg: hasWeight ? parsedWeight : null,
       roll_number: childData.rollNumber || null,
       school_id: schoolId,
       class_id: classId,
-      box_length: 20,
-      box_width: 15,
-      box_depth: 5,
-      box_volume: 750,
-      box_shape: 'RECTANGULAR',
-      box_compartments: 3,
+      box_length: null,
+      box_width: null,
+      box_depth: null,
+      box_volume: null,
+      box_shape: null,
+      box_compartments: null,
       daily_calories: calories,
       daily_protein: protein,
       daily_carbs: carbs,
@@ -423,13 +490,30 @@ export async function supabaseAddChild(parentId, childData) {
       .single();
 
     if (sErr) throw sErr;
+    createdStudentId = newStudent.id;
 
-    await supabase.from('parent_student').insert([{
-      parent_id: parentId,
-      student_id: newStudent.id,
-      relationship: childData.relationship || 'MOTHER',
-      is_primary: true
-    }]);
+    // Insert parent_student link and verify BOTH succeed (rollback student if link fails)
+    const { data: linkRow, error: linkErr } = await supabase
+      .from('parent_student')
+      .insert([{
+        parent_id: parentId,
+        student_id: newStudent.id,
+        relationship: cleanRelationship,
+        is_primary: true
+      }])
+      .select()
+      .single();
+
+    if (linkErr || !linkRow) {
+      // Compensating rollback so no orphaned student record remains
+      await supabase.from('students').delete().eq('id', newStudent.id);
+      createdStudentId = null;
+      throw new Error(linkErr?.message || 'Failed to link child profile to your parent account. Please try again.');
+    }
+
+    const classNameFormatted = resolvedClass?.class_name
+      ? (resolvedClass.section ? `${resolvedClass.class_name} - ${resolvedClass.section}` : resolvedClass.class_name)
+      : null;
 
     return {
       id: newStudent.id,
@@ -442,18 +526,22 @@ export async function supabaseAddChild(parentId, childData) {
       heightCm: newStudent.height_cm,
       weightKg: newStudent.weight_kg,
       rollNumber: newStudent.roll_number,
-      className: childData.classCode || 'Grade 5 - B',
-      classCode: childData.classCode || 'CLS-6070',
+      className: classNameFormatted,
+      classCode: resolvedClass?.class_code || null,
       classId: newStudent.class_id,
-      studentClass: {
-        id: classId,
-        className: 'Grade 5',
-        classCode: childData.classCode || 'CLS-6070',
-        section: 'B',
-        teacherName: 'Class Teacher'
-      },
-      teacherName: 'Class Teacher',
-      relationship: childData.relationship || 'MOTHER',
+      schoolId: newStudent.school_id,
+      schoolName: resolvedClass?.school?.name || null,
+      teacherId: resolvedClass?.teacher?.id || null,
+      teacherEmail: resolvedClass?.teacher?.email || '',
+      studentClass: resolvedClass ? {
+        id: resolvedClass.id,
+        className: resolvedClass.class_name,
+        classCode: resolvedClass.class_code,
+        section: resolvedClass.section,
+        teacherName: resolvedClass.teacher?.name || null
+      } : null,
+      teacherName: resolvedClass?.teacher?.name || null,
+      relationship: childData.relationship || null,
       dailyTarget: {
         calories: newStudent.daily_calories,
         protein: newStudent.daily_protein,
@@ -536,37 +624,46 @@ export async function supabaseDeleteChild(childId, parentId) {
 export async function supabaseLinkClassCode(studentId, classCode) {
   try {
     const rawCode = (classCode || '').trim().toUpperCase();
-    const codes = (rawCode === 'CLS-6070' || rawCode === 'CLS-3214') ? ['CLS-6070', 'CLS-3214'] : [rawCode];
+    if (!rawCode) {
+      throw new Error('Please enter a classroom code.');
+    }
+
     const { data: cls, error: clsErr } = await supabase
       .from('classes')
-      .select('id, class_name, section, class_code')
-      .in('class_code', codes)
-      .order('id', { ascending: true })
-      .limit(1)
+      .select('id, class_name, section, class_code, school_id, school:schools(id, name), teacher:teacher_id(id, name, email)')
+      .eq('class_code', rawCode)
       .maybeSingle();
 
     if (clsErr || !cls) {
-      throw new Error('Invalid classroom code');
+      throw new Error(`Classroom code "${rawCode}" was not found. Please check with the teacher.`);
     }
+
+    const updateFields = { class_id: cls.id };
+    if (cls.school_id) updateFields.school_id = cls.school_id;
 
     const { data: updatedStudent, error } = await supabase
       .from('students')
-      .update({ class_id: cls.id })
+      .update(updateFields)
       .eq('id', studentId)
       .select()
       .single();
 
     if (error) throw error;
+    const formattedName = cls.section ? `${cls.class_name} - ${cls.section}` : cls.class_name;
     return {
       ...updatedStudent,
-      className: `${cls.class_name} - ${cls.section}`,
+      className: formattedName,
       classCode: cls.class_code,
+      schoolId: cls.school_id || updatedStudent.school_id || null,
+      schoolName: cls.school?.name || null,
+      teacherId: cls.teacher?.id || null,
+      teacherName: cls.teacher?.name || null,
       studentClass: {
         id: cls.id,
         className: cls.class_name,
         classCode: cls.class_code,
         section: cls.section,
-        teacherName: 'Class Teacher'
+        teacherName: cls.teacher?.name || null
       }
     };
   } catch (err) {
@@ -788,14 +885,15 @@ export async function supabaseGetMealsForStudent(studentId) {
         leftoverPercentage: it.leftover_percentage || (it.consumption_percentage !== null && it.consumption_percentage !== undefined ? (100 - it.consumption_percentage) : 0)
       }));
 
+      const isPendingMeal = m.status === 'PRE_MEAL_UPLOADED' || m.status === 'PENDING_LEFTOVER_ANALYSIS';
       let overallCons = null;
-      if (items.length > 0) {
+      if (!isPendingMeal && items.length > 0) {
         const valid = items.filter(it => it.consumptionPercentage !== null && it.consumptionPercentage !== undefined);
         if (valid.length > 0) {
           overallCons = Math.round(valid.reduce((acc, it) => acc + Number(it.consumptionPercentage), 0) / valid.length);
         }
       }
-      if (overallCons === null) {
+      if (!isPendingMeal && overallCons === null) {
         if (m.status === 'FULLY_CONSUMED') overallCons = 100;
         else if (m.status === 'PARTIALLY_CONSUMED') overallCons = 50;
         else if (m.status === 'UNTOUCHED' || m.status === 'MISSED') overallCons = 0;
@@ -1095,7 +1193,7 @@ export async function supabaseGetTeacherClasses(teacherId) {
       section: c.section,
       joinCode: c.class_code,
       classCode: c.class_code,
-      schoolName: c.school?.name || 'Greenwood International School',
+      schoolName: c.school?.name || null,
       students: (c.students || []).map(s => ({
         id: s.id,
         studentId: s.id,
@@ -1126,13 +1224,44 @@ export async function supabaseGetTeacherClasses(teacherId) {
  */
 export async function supabaseCreateTeacherClass(teacherId, classData) {
   try {
-    const rawGrade = (classData.grade || classData.className || 'Grade 5').trim();
-    const rawSection = (classData.section || 'A').trim().toUpperCase();
-    const academicYear = classData.academicYear || '2025-2026';
-    const schoolId = classData.schoolId || 1;
+    const rawGrade = (classData.grade || classData.className || '').trim();
+    const rawSection = (classData.section || '').trim().toUpperCase();
+    if (!rawGrade || !rawSection) {
+      throw new Error('Grade and section are required to create a classroom.');
+    }
 
-    // Generate readable, unique class code like CLS-5A-4821 or CLS-4B
-    const cleanNum = rawGrade.replace(/\D/g, '') || '5';
+    // Dynamic academic year fallback (no hardcoded 2025-2026)
+    const now = new Date();
+    const y = now.getFullYear();
+    const defaultYear = now.getMonth() >= 3 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+    const academicYear = (classData.academicYear || defaultYear).trim();
+
+    // Resolve school by explicit schoolId OR live lookup/insert of entered schoolName (never silently default to schoolId=1)
+    let schoolId = classData.schoolId ? Number(classData.schoolId) : null;
+    const enteredSchoolName = (classData.schoolName || '').trim();
+    if (!schoolId && enteredSchoolName) {
+      const { data: existingSchool, error: findSchoolErr } = await supabase
+        .from('schools')
+        .select('id, name')
+        .ilike('name', enteredSchoolName)
+        .maybeSingle();
+      if (findSchoolErr) throw findSchoolErr;
+
+      if (existingSchool) {
+        schoolId = existingSchool.id;
+      } else {
+        const { data: createdSchool, error: createSchoolErr } = await supabase
+          .from('schools')
+          .insert([{ name: enteredSchoolName }])
+          .select('id, name')
+          .single();
+        if (createSchoolErr) throw createSchoolErr;
+        schoolId = createdSchool.id;
+      }
+    }
+
+    // Generate readable, unique class code like CLS-5A-4821
+    const cleanNum = rawGrade.replace(/\D/g, '') || rawGrade.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'C';
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const generatedCode = `CLS-${cleanNum}${rawSection}-${randomSuffix}`;
 
@@ -1162,7 +1291,7 @@ export async function supabaseCreateTeacherClass(teacherId, classData) {
       section: newClass.section,
       joinCode: newClass.class_code,
       classCode: newClass.class_code,
-      schoolName: newClass.school?.name || 'Greenwood International School',
+      schoolName: newClass.school?.name || null,
       students: []
     };
   } catch (err) {
@@ -1417,21 +1546,19 @@ export async function supabaseGetAllUserMessages(userId) {
  */
 export async function supabaseGetStudentsByClassCode(classCode) {
   try {
-    const rawCode = (classCode || 'CLS-6070').trim().toUpperCase();
-    const codes = (rawCode === 'CLS-6070' || rawCode === 'CLS-3214') ? ['CLS-6070', 'CLS-3214'] : [rawCode];
+    const rawCode = (classCode || '').trim().toUpperCase();
+    if (!rawCode) return [];
     const { data: cls } = await supabase
       .from('classes')
       .select('id, class_name, section, class_code')
-      .in('class_code', codes)
-      .order('id', { ascending: true })
-      .limit(1)
+      .eq('class_code', rawCode)
       .maybeSingle();
 
     if (!cls) return [];
 
     const { data: stus, error } = await supabase
       .from('students')
-      .select('id, name, student_code, roll_number, gender, date_of_birth, blood_group, parent_student(parent_id, user:users(id, name, email, mobile_number))')
+      .select('id, name, student_code, roll_number, gender, date_of_birth, blood_group, height_cm, weight_kg, daily_calories, daily_protein, daily_carbs, daily_fat, daily_fiber, lunch_calories, lunch_protein, lunch_carbs, lunch_fat, lunch_fiber, parent_student(parent_id, user:users(id, name, email, mobile_number))')
       .eq('class_id', cls.id)
       .eq('is_active', true);
 
@@ -1448,6 +1575,32 @@ export async function supabaseGetStudentsByClassCode(classCode) {
         gender: s.gender,
         dateOfBirth: s.date_of_birth,
         bloodGroup: s.blood_group,
+        heightCm: s.height_cm,
+        weightKg: s.weight_kg,
+        dailyCalories: s.daily_calories,
+        dailyProtein: s.daily_protein,
+        dailyCarbs: s.daily_carbs,
+        dailyFat: s.daily_fat,
+        dailyFiber: s.daily_fiber,
+        lunchCalories: s.lunch_calories,
+        lunchProtein: s.lunch_protein,
+        lunchCarbs: s.lunch_carbs,
+        lunchFat: s.lunch_fat,
+        lunchFiber: s.lunch_fiber,
+        dailyTarget: {
+          calories: s.daily_calories ?? null,
+          protein: s.daily_protein ?? null,
+          carbs: s.daily_carbs ?? null,
+          fat: s.daily_fat ?? null,
+          fiber: s.daily_fiber ?? null
+        },
+        lunchTarget: {
+          calories: s.lunch_calories ?? null,
+          protein: s.lunch_protein ?? null,
+          carbs: s.lunch_carbs ?? null,
+          fat: s.lunch_fat ?? null,
+          fiber: s.lunch_fiber ?? null
+        },
         parentId: ps.parent_id || null,
         parentName: u.name || (ps.parent_id ? `Parent of ${s.name}` : null),
         parentEmail: u.email || null,
@@ -1468,21 +1621,15 @@ export async function supabaseGetStudentsByClassCode(classCode) {
  */
 export async function supabaseGetEligibleStudents(classCode, searchQuery = '') {
   try {
-    const rawCode = (classCode || 'CLS-6070').trim().toUpperCase();
-    let { data: cls } = await supabase
-      .from('classes')
-      .select('id, class_name, section, class_code')
-      .eq('class_code', rawCode)
-      .maybeSingle();
-
-    if (!cls && (rawCode === 'CLS-6070' || rawCode === 'CLS-3214')) {
-      const { data: altCls } = await supabase
+    const rawCode = (classCode || '').trim().toUpperCase();
+    let cls = null;
+    if (rawCode) {
+      const { data } = await supabase
         .from('classes')
         .select('id, class_name, section, class_code')
-        .in('class_code', ['CLS-6070', 'CLS-3214'])
-        .limit(1)
+        .eq('class_code', rawCode)
         .maybeSingle();
-      cls = altCls;
+      cls = data;
     }
 
     const currentClassId = cls ? cls.id : null;
@@ -1596,14 +1743,12 @@ export async function supabaseGetStudentNutritionReports(studentId) {
  */
 export async function supabaseGetClassMeals(classCode) {
   try {
-    const rawCode = (classCode || 'CLS-6070').trim().toUpperCase();
-    const codes = (rawCode === 'CLS-6070' || rawCode === 'CLS-3214') ? ['CLS-6070', 'CLS-3214'] : [rawCode];
+    const rawCode = (classCode || '').trim().toUpperCase();
+    if (!rawCode) return [];
     const { data: cls } = await supabase
       .from('classes')
       .select('id')
-      .in('class_code', codes)
-      .order('id', { ascending: true })
-      .limit(1)
+      .eq('class_code', rawCode)
       .maybeSingle();
 
     if (!cls) return [];
@@ -1630,14 +1775,15 @@ export async function supabaseGetClassMeals(classCode) {
 
     return (meals || []).map(m => {
       const items = m.meal_food_items || [];
+      const isPendingMeal = m.status === 'PRE_MEAL_UPLOADED' || m.status === 'PENDING_LEFTOVER_ANALYSIS';
       let overallCons = null;
-      if (items.length > 0) {
+      if (!isPendingMeal && items.length > 0) {
         const valid = items.filter(it => it.consumption_percentage !== null && it.consumption_percentage !== undefined);
         if (valid.length > 0) {
           overallCons = Math.round(valid.reduce((acc, it) => acc + Number(it.consumption_percentage), 0) / valid.length);
         }
       }
-      if (overallCons === null) {
+      if (!isPendingMeal && overallCons === null) {
         if (m.status === 'FULLY_CONSUMED') overallCons = 100;
         else if (m.status === 'PARTIALLY_CONSUMED') overallCons = 50;
       }
@@ -1693,7 +1839,19 @@ export async function supabaseGetClassMeals(classCode) {
  */
 export async function supabaseGetTeacherClassReport(classCode, isWeekly) {
   try {
-    const classMeals = await supabaseGetClassMeals(classCode);
+    const now = new Date();
+    const endStr = now.toISOString().split('T')[0];
+    const start = new Date(now);
+    start.setDate(start.getDate() - (isWeekly ? 7 : 30));
+    const startStr = start.toISOString().split('T')[0];
+
+    const allClassMeals = await supabaseGetClassMeals(classCode);
+    // Filter strictly to the requested date range so Weekly and Monthly reports are accurate & independent
+    const classMeals = allClassMeals.filter(m => {
+      if (!m.mealDate) return false;
+      const dStr = String(m.mealDate).split('T')[0];
+      return dStr >= startStr && dStr <= endStr;
+    });
     const totalMeals = classMeals.length;
 
     let totalCal = 0, totalProt = 0, totalWaste = 0;
@@ -1727,19 +1885,14 @@ export async function supabaseGetTeacherClassReport(classCode, isWeekly) {
       .slice(0, 3)
       .map(e => e[0]);
 
-    const avgWaste = ratedCount > 0 ? Math.round(totalWaste / ratedCount) : 15;
-    const avgCal = totalMeals > 0 ? Math.round(totalCal / totalMeals) : 480;
-    const avgProt = totalMeals > 0 ? parseFloat((totalProt / totalMeals).toFixed(1)) : 16.5;
-
-    const now = new Date();
-    const endStr = now.toISOString().split('T')[0];
-    const start = new Date(now);
-    start.setDate(start.getDate() - (isWeekly ? 7 : 30));
-    const startStr = start.toISOString().split('T')[0];
+    const avgWaste = ratedCount > 0 ? Math.round(totalWaste / ratedCount) : 0;
+    const avgCal = totalMeals > 0 ? Math.round(totalCal / totalMeals) : 0;
+    const avgProt = totalMeals > 0 ? parseFloat((totalProt / totalMeals).toFixed(1)) : 0;
 
     return {
       classCode: classCode,
       timePeriod: `${startStr} to ${endStr}`,
+      mealsInRange: classMeals,
       totalMealsLogged: totalMeals,
       averageCalories: avgCal,
       averageProtein: avgProt,
@@ -1755,14 +1908,85 @@ export async function supabaseGetTeacherClassReport(classCode, isWeekly) {
       classCode: classCode,
       timePeriod: 'Recent Period',
       totalMealsLogged: 0,
-      averageCalories: 450,
-      averageProtein: 16,
-      averageCarbs: 55,
-      averageFat: 12,
-      averageLeftoverPercentage: 15,
+      averageCalories: 0,
+      averageProtein: 0,
+      averageCarbs: 0,
+      averageFat: 0,
+      averageLeftoverPercentage: 0,
       topConsumedFoodItems: [],
       studentsNeedingAttentionNotes: []
     };
+  }
+}
+
+/**
+ * Fetch Single Meal Detail by ID (fixes "Meal details not available")
+ */
+export async function supabaseGetMealById(mealId) {
+  try {
+    if (!mealId) return null;
+    const { data: m, error } = await supabase
+      .from('meals')
+      .select(`
+        *,
+        student:students (id, name, student_code, roll_number, lunch_calories, lunch_protein, lunch_carbs, lunch_fat, lunch_fiber),
+        food_items:meal_food_items (*),
+        nutrition_scores (*)
+      `)
+      .eq('id', mealId)
+      .maybeSingle();
+    if (error || !m) return null;
+
+    const items = (m.food_items || []).map(i => ({
+      id: i.id,
+      foodName: i.food_name,
+      quantity: i.quantity,
+      calories: i.calories,
+      proteinG: i.protein_g,
+      carbsG: i.carbs_g,
+      fatG: i.fat_g,
+      fiberG: i.fiber_g,
+      consumptionPercentage: i.consumption_percentage,
+      consumedCalories: i.consumed_calories,
+      consumedProteinG: i.consumed_protein_g,
+      consumedCarbsG: i.consumed_carbs_g,
+      consumedFatG: i.consumed_fat_g,
+      consumedFiberG: i.consumed_fiber_g,
+      cookingNote: i.cooking_note,
+      source: i.source
+    }));
+
+    const scoreRow = Array.isArray(m.nutrition_scores) ? m.nutrition_scores[0] : m.nutrition_scores;
+    const avgPct = items.length > 0
+      ? Math.round(items.reduce((acc, i) => acc + (parseFloat(i.consumptionPercentage) || 0), 0) / items.length)
+      : null;
+
+    return {
+      id: m.id,
+      mealId: m.id,
+      studentId: m.student_id,
+      studentName: m.student?.name || null,
+      studentCode: m.student?.student_code || null,
+      mealDate: m.meal_date,
+      status: m.status,
+      preMealImageUrl: m.pre_meal_image_url,
+      postMealImageUrl: m.post_meal_image_url,
+      preMealPhotoUrl: m.pre_meal_image_url,
+      postMealPhotoUrl: m.post_meal_image_url,
+      photos: { preMeal: m.pre_meal_image_url, postMeal: m.post_meal_image_url },
+      foodItems: items,
+      overallConsumptionPercentage: avgPct,
+      nutritionScore: scoreRow?.score ?? null,
+      score: scoreRow?.score ?? null,
+      classification: scoreRow?.classification ?? null,
+      boxLength: m.box_length,
+      boxWidth: m.box_width,
+      boxHeight: m.box_height,
+      lunchboxPresetName: m.lunchbox_preset_name
+    };
+  } catch (err) {
+    console.error('Supabase fetch meal by id error:', err);
+    return null;
   }
 }
 
@@ -1777,16 +2001,26 @@ export async function supabaseGetStudentInsights(studentId) {
       .eq('id', studentId)
       .maybeSingle();
 
-    const name = student?.name || 'Child';
-    const targetProt = student?.lunch_protein || 20;
+    const hasBox = student?.box_volume && Number(student.box_volume) > 0;
+    const hasCal = student?.lunch_calories && Number(student.lunch_calories) > 0;
+    const hasProt = student?.lunch_protein && Number(student.lunch_protein) > 0;
+    const insights = [];
+    if (hasCal || hasProt) {
+      insights.push(
+        `Lunch target: ${hasCal ? `${student.lunch_calories} kcal` : 'calories not set'}${hasProt ? ` and ${student.lunch_protein}g protein` : ''}.`
+      );
+    } else {
+      insights.push('Add your child’s height and weight in Child Profiles to calculate personalized lunch targets.');
+    }
 
     return {
-      capacityRecommendation: `Optimal volume container (~${student?.box_volume || 750} ml) fits required portion sizes comfortably.`,
-      compartmentRecommendation: '3-compartment layout provides ideal separation for main entrée, veggies, and snack portion.',
-      nutritionalInsights: [
-        `Target lunch goal is ${targetProt}g protein and ${student?.lunch_calories || 500} kcal.`,
-        'Consistent clearance across home-packed meals shows positive dietary acceptance.'
-      ]
+      capacityRecommendation: hasBox
+        ? `Saved lunchbox volume: ${Math.round(Number(student.box_volume))} ml.`
+        : 'Add a lunchbox in My Lunchboxes for more accurate portion guidance.',
+      compartmentRecommendation: hasBox
+        ? 'Separate compartments help keep mains, fruits, and sides fresh until lunch.'
+        : 'Tip: A 3-compartment container helps separate mains, fruits, and snacks.',
+      nutritionalInsights: insights
     };
   } catch (err) {
     return null;
