@@ -65,24 +65,26 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${day}/${month}/${year}`;
   }
 
-  // Safe Meal Time Formatting Utility (Guards against UTC midnight 05:30 AM IST bug)
-  function formatMealTime(dateInput, fallbackStr = 'Morning (Pre-meal)') {
-    if (!dateInput) return fallbackStr;
-    const str = String(dateInput).trim();
-    // Guard against pure date-only string "YYYY-MM-DD":
-    // Passing "YYYY-MM-DD" to new Date() parses as UTC midnight (00:00:00Z),
-    // which in Indian Standard Time (UTC+05:30) evaluates to 05:30 AM!
-    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-      return fallbackStr;
-    }
-    const d = new Date(str);
-    if (isNaN(d.getTime())) return fallbackStr;
-
-    // Guard against UTC midnight being converted to 05:30 AM in IST if no explicit time was provided
+  // Safe Meal Time Formatting Utility (Guards against UTC midnight 05:30 AM IST bug & naive ISO timestamps)
+  function parseTimestampUTC(dateInput) {
+    const str = String(dateInput || '').trim();
+    if (!str) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+    // If ISO string has a time component without timezone offset, treat as UTC
+    const normalized = (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(str))
+      ? str.replace(' ', 'T') + 'Z'
+      : str;
+    const d = new Date(normalized);
+    if (isNaN(d.getTime())) return null;
     if (d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && !str.includes(':')) {
-      return fallbackStr;
+      return null;
     }
+    return d;
+  }
 
+  function formatMealTime(dateInput, fallbackStr = 'Not recorded') {
+    const d = parseTimestampUTC(dateInput);
+    if (!d) return fallbackStr;
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
@@ -93,11 +95,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
       return `${formatDateDDMMYYYY(str)} • Pre-meal`;
     }
-    const d = new Date(str);
-    if (isNaN(d.getTime())) return fallbackStr;
-    if (d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && !str.includes(':')) {
-      return `${formatDateDDMMYYYY(str.slice(0, 10))} • Pre-meal`;
-    }
+    const d = parseTimestampUTC(dateInput);
+    if (!d) return fallbackStr;
     const dPart = formatDateDDMMYYYY(d);
     const tPart = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     return `${dPart} at ${tPart}`;
@@ -1064,14 +1063,14 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Forgot Password Trigger
+    // Get Sign-In Help Trigger
     if (btnForgotPassword) {
       btnForgotPassword.addEventListener('click', () => {
         showConfirmModal({
-          title: "Password Assistance",
-          message: "To reset your password, please contact your school administrator or class teacher to verify your account details.",
-          warningText: "For security, student records and parent logins are protected through school administrative governance.",
-          confirmText: "Understood",
+          title: "Sign-in help",
+          message: "Self-service password reset is not yet available. To get help signing in, email chewcheckers.helpdesk@gmail.com from your registered email address.",
+          warningText: "Include your role (Parent, Teacher, or Admin) so support can verify your account.",
+          confirmText: "Close",
           confirmStyle: "primary"
         });
       });
@@ -2092,20 +2091,25 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    const settingsSubByRole = {
+      PARENT: 'Manage your profile, notifications, and device preferences',
+      TEACHER: 'Manage your profile, class alerts, and device preferences',
+      ADMIN: 'Manage your profile, school defaults, and device preferences'
+    };
     const paneTitles = {
-      'parent-overview': ['Overview Dashboard', 'Daily nutrition snapshot for your child'],
-      'parent-children': ['Children', 'Manage child profiles and configured lunchbox presets'],
-      'ai-scanner': ['Scan Lunchbox', 'Upload or capture lunchbox image for food analysis'],
-      'leftover-tracker': ['Leftover & Intake Analytics', 'Track food clearance & plate waste reduction'],
-      'ai-assistant': ['Nutrition Assistant', 'AI recommendations tuned to your child\'s goals'],
-      'teacher-roster': ['Class Overview', 'Live classroom nutrition and meal action portal'],
-      'teacher-students': ['Student Management', 'Manage student records, link new profiles or unlink existing ones'],
-      'teacher-reports': ['Nutrition Reports', 'Classroom aggregate breakdown and trends'],
-      'admin-users': ['System User Accounts', 'All registered users from the database'],
-      'admin-holidays': ['School Closures & Holidays', 'Declare single or multi-day school closures and emergency holidays'],
-      'admin-health': ['Microservices Health', 'Spring Cloud Gateway service status'],
+      'parent-overview': ["Today's lunch", 'Daily nutrition snapshot for your child'],
+      'parent-children': ['Children', 'Manage child profiles and lunchbox sizes'],
+      'ai-scanner': ['Scan lunchbox', 'Upload or capture a lunchbox photo for food estimates'],
+      'leftover-tracker': ['Lunch reports', 'Compare packed and eaten meals over time'],
+      'ai-assistant': ['Nutrition Assistant', 'Meal suggestions based on your child\'s goals'],
+      'teacher-roster': ['Class Overview', 'Review meals and track classroom progress'],
+      'teacher-students': ['Student Management', 'Manage student records and classroom links'],
+      'teacher-reports': ['Nutrition Reports', 'Classroom averages, history, and exports'],
+      'admin-users': ['User accounts', 'Search and manage registered accounts'],
+      'admin-holidays': ['School calendar', 'Manage school closures and holidays'],
+      'admin-health': ['Service status', 'Database and client connectivity checks'],
       'messaging': ['Messages', 'Private parent-teacher communications'],
-      'settings': ['Settings & Preferences', 'Manage profile, classroom nutrition standards, appearance, and alerts']
+      'settings': ['Settings', settingsSubByRole[state.role] || 'Manage your account and device preferences']
     };
 
     if (paneTitles[validPane] && paneTitle && paneSubtitle) {
@@ -2139,6 +2143,18 @@ document.addEventListener('DOMContentLoaded', () => {
           scrollDirectChatToBottom(false);
         });
       } else if (validPane === 'ai-assistant') {
+        const activeChild = state.selectedChild || (state.children && state.children.length > 0 ? state.children[0] : null);
+        if (activeChild && (!Array.isArray(state.meals) || state.meals.length === 0)) {
+          safeFetch(`/api/meals/student/${activeChild.id}`, {
+            headers: { 'Authorization': `Bearer ${state.token}` }
+          }).then(async (res) => {
+            if (res && res.ok) {
+              const fetched = await res.json();
+              state.meals = Array.isArray(fetched) ? fetched : [];
+              updateAiChildContextBadge();
+            }
+          }).catch(() => {});
+        }
         updateAiChildContextBadge();
         updateUserProfileUI();
       } else if (validPane === 'settings') {
@@ -2642,7 +2658,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="empty-state" style="padding:3rem 1.5rem; text-align:center; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;">
               <div class="empty-state-icon" style="font-size:2.5rem; color:var(--primary); margin-bottom:0.75rem;"><i class="fa-regular fa-comments"></i></div>
               <p class="empty-state-title" style="font-weight:800; font-size:1.1rem; margin:0 0 0.35rem 0; color:var(--text-primary);">No Messages Yet</p>
-              <p class="empty-state-msg" style="color:var(--text-muted); font-size:0.85rem; max-width:340px; line-height:1.4; margin:0;">This is your direct private messaging thread with your child's class teacher. Type a message below to send a message!</p>
+              <p class="empty-state-msg" style="color:var(--text-muted); font-size:0.85rem; max-width:340px; line-height:1.4; margin:0;">${state.role === 'TEACHER' ? 'Send a message to this parent to start the conversation.' : "Message your child's teacher to start the conversation."}</p>
             </div>
           `;
           return;
@@ -2860,6 +2876,35 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function formatStatusLabel(raw) {
+    if (!raw) return '';
+    const str = String(raw).trim();
+    const map = {
+      'NEEDS_IMPROVEMENT': 'Needs improvement',
+      'MODERATELY_BALANCED': 'Moderately balanced',
+      'FULLY_BALANCED': 'Fully balanced',
+      'HIGHLY_BALANCED': 'Highly balanced',
+      'POOR': 'Needs improvement',
+      'FAIR': 'Fair',
+      'GOOD': 'Good',
+      'EXCELLENT': 'Excellent',
+      'PENDING_REVIEW': 'Awaiting review',
+      'PENDING_LEFTOVER_ANALYSIS': 'Awaiting review',
+      'PRE_MEAL_UPLOADED': 'Awaiting review',
+      'FULLY_CONSUMED': 'Fully eaten',
+      'PARTIALLY_CONSUMED': 'Partially eaten',
+      'MEAL_NOT_PACKED': 'No meal logged',
+      'EVALUATED': 'Reviewed'
+    };
+    const upper = str.toUpperCase();
+    if (map[upper]) return map[upper];
+    if (/^[A-Z0-9_]+$/.test(str) && str.includes('_')) {
+      const lower = str.toLowerCase().replace(/_/g, ' ');
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    }
+    return str;
+  }
+
   function buildAiStudentContext() {
     const child = state.selectedChild || (state.children && state.children.length > 0 ? state.children[0] : null);
 
@@ -2877,13 +2922,13 @@ document.addEventListener('DOMContentLoaded', () => {
       scoreText = `${val} / 100${badge}`;
     } else if (state.reports && Array.isArray(state.reports) && state.reports.length > 0 && state.reports[0].score !== null && state.reports[0].score !== undefined) {
       const scoreNum = Math.round(parseFloat(state.reports[0].score));
-      const rawClass = state.reports[0].classification || '';
+      const rawClass = formatStatusLabel(state.reports[0].classification || '');
       scoreText = `${scoreNum} / 100${rawClass ? ` (${rawClass})` : ''}`;
     }
 
     // Historical Score Trend & Leftover Pattern Extraction
     const scoreHistoryList = (state.reports && Array.isArray(state.reports))
-      ? state.reports.filter(r => r.score !== null).slice(0, 5).map(r => `${Math.round(r.score)}/100 (${r.classification || 'Evaluated'})`)
+      ? state.reports.filter(r => r.score !== null).slice(0, 5).map(r => `${Math.round(r.score)}/100 (${formatStatusLabel(r.classification || 'Evaluated')})`)
       : [];
 
     const lbType = child?.lunchboxType || state.lunchboxConfig?.type || 'Not configured';
@@ -3302,50 +3347,46 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       }
     }
 
-    // Real latest meal & clearance status (Sync with Dashboard Today's Lunch)
-    const studentMeals = (state.meals || []).filter(m => Number(m.studentId) === Number(child.id));
-    const sortedMeals = [...studentMeals].sort((a, b) => b.id - a.id);
+    // Real latest meal & clearance status directly from state.meals (never read stale DOM text)
+    const studentMeals = (state.meals || []).filter(m => Number(m.studentId) === Number(child.id) && m.status !== 'MEAL_NOT_PACKED');
+    const todayISO = getLocalISOForDate(new Date());
+    const sortedMeals = [...studentMeals].sort((a, b) => {
+      const da = String(a.mealDate || a.createdAt || '').slice(0, 10);
+      const db = String(b.mealDate || b.createdAt || '').slice(0, 10);
+      if (da === todayISO && db !== todayISO) return -1;
+      if (db === todayISO && da !== todayISO) return 1;
+      if (db !== da) return db.localeCompare(da);
+      return Number(b.id || 0) - Number(a.id || 0);
+    });
     const latestMeal = sortedMeals.length > 0 ? sortedMeals[0] : null;
 
     if (elLunch) {
-      const dashLunchBadge = document.getElementById('dashLunchStatusBadge');
-      if (dashLunchBadge && dashLunchBadge.textContent.trim()) {
-        elLunch.textContent = dashLunchBadge.textContent.trim();
-      } else if (!latestMeal) {
-        elLunch.textContent = 'Not Logged';
+      if (!latestMeal) {
+        elLunch.textContent = 'No meal logged';
       } else if (isMealPendingReview(latestMeal)) {
-        elLunch.textContent = 'Review Pending';
+        elLunch.textContent = 'Awaiting review';
       } else {
         const eatenPct = getEffectiveMealConsumption(latestMeal);
-        if (eatenPct !== null && eatenPct >= 90) {
-          elLunch.textContent = '100% Clean Plate';
-        } else if (eatenPct !== null) {
-          elLunch.textContent = `${eatenPct}% Consumed`;
+        if (eatenPct !== null) {
+          elLunch.textContent = `Verified — ${Math.round(eatenPct)}% eaten`;
         } else {
-          elLunch.textContent = 'Recorded';
+          elLunch.textContent = 'Reviewed';
         }
       }
     }
 
-    // Real Nutrition Score calculation (Sync with Dashboard Nutrition Score Card)
+    // Real Nutrition Score from state.reports / verified meals (never read stale DOM text)
     if (elScore) {
-      const dashScoreEl = document.getElementById('dashNutritionScoreVal');
-      const dashScoreBadge = document.getElementById('dashNutritionClassificationBadge');
-      
-      if (dashScoreEl && dashScoreEl.textContent && dashScoreEl.textContent.trim() !== '' && !dashScoreEl.textContent.includes('--')) {
-        const val = dashScoreEl.textContent.trim();
-        const classification = dashScoreBadge ? ` (${dashScoreBadge.textContent.trim()})` : '';
-        elScore.textContent = `${val} / 100${classification}`;
-      } else if (state.reports && Array.isArray(state.reports) && state.reports.length > 0 && state.reports[0].score !== null && state.reports[0].score !== undefined) {
+      if (state.reports && Array.isArray(state.reports) && state.reports.length > 0 && state.reports[0].score !== null && state.reports[0].score !== undefined) {
         const scoreNum = Math.round(parseFloat(state.reports[0].score));
-        const rawClass = state.reports[0].classification || '';
-        elScore.textContent = `${scoreNum} / 100${rawClass ? ` (${rawClass})` : ''}`;
+        const rawClass = formatStatusLabel(state.reports[0].classification || '');
+        elScore.textContent = `${scoreNum}/100${rawClass ? ` (${rawClass})` : ''}`;
       } else {
         const validMeals = studentMeals.filter(m => !isMealPendingReview(m));
         if (validMeals.length > 0) {
           const sum = validMeals.reduce((acc, m) => acc + (getEffectiveMealConsumption(m) || 0), 0);
           const avg = Math.round(sum / validMeals.length);
-          elScore.textContent = `${avg} / 100`;
+          elScore.textContent = `${avg}% avg eaten`;
         } else {
           elScore.textContent = 'Pending';
         }
@@ -4025,6 +4066,12 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     if (elParents) elParents.textContent = totalParents;
     if (elTeachers) elTeachers.textContent = totalTeachers;
     if (elAdmins) elAdmins.textContent = totalAdmins;
+
+    const elSubtitle = document.getElementById('adminUsersCountSubtitle');
+    if (elSubtitle) {
+      const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+      elSubtitle.textContent = `${plural(totalUsers, 'account', 'accounts')} · ${plural(totalParents, 'parent', 'parents')} · ${plural(totalTeachers, 'teacher', 'teachers')} · ${plural(totalAdmins, 'admin', 'admins')}`;
+    }
 
     // FEATURE 1 & FEATURE 2: Role Filtering + Default Role Sorting + Search
     const roleFilterSelect = document.getElementById('adminUserRoleFilter');
@@ -6398,21 +6445,26 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       const subPendingKpi = document.getElementById('teacherMetricPendingSub');
       const iconPendingKpi = document.getElementById('teacherMetricPendingIcon');
       if (cardPendingKpi && subPendingKpi && iconPendingKpi) {
-        if (pendingCount === 0) {
+        if (submittedCount === 0) {
+          cardPendingKpi.className = 'teacher-kpi-card';
+          iconPendingKpi.className = 'teacher-kpi-icon';
+          iconPendingKpi.innerHTML = '<i class="fa-regular fa-calendar"></i>';
+          subPendingKpi.innerHTML = '<span class="kpi-sub-pill">No meals logged</span>';
+        } else if (pendingCount === 0) {
           cardPendingKpi.className = 'teacher-kpi-card kpi-green';
           iconPendingKpi.className = 'teacher-kpi-icon icon-green';
           iconPendingKpi.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
-          subPendingKpi.innerHTML = '<span class="kpi-sub-pill verified"><i class="fa-solid fa-circle-check"></i> All Cleared</span>';
+          subPendingKpi.innerHTML = '<span class="kpi-sub-pill verified"><i class="fa-solid fa-circle-check"></i> Reviewed</span>';
         } else {
           cardPendingKpi.className = 'teacher-kpi-card kpi-amber';
           iconPendingKpi.className = 'teacher-kpi-icon icon-amber';
           iconPendingKpi.innerHTML = '<i class="fa-solid fa-clock"></i>';
-          subPendingKpi.innerHTML = '<span class="kpi-sub-pill pending"><i class="fa-solid fa-clock"></i> Action required</span>';
+          subPendingKpi.innerHTML = '<span class="kpi-sub-pill pending"><i class="fa-solid fa-clock"></i> Awaiting review</span>';
         }
       }
 
       const elAvg = document.getElementById('teacherMetricAvgConsumption');
-      if (elAvg) elAvg.textContent = `${avgConsumptionPct}%`;
+      if (elAvg) elAvg.textContent = (submittedCount === 0 || avgConsumptionPct === null || avgConsumptionPct === undefined) ? '—' : `${avgConsumptionPct}%`;
 
       const cardPending = document.getElementById('teacherPendingQueueCard');
       const badgePendingCount = document.getElementById('badgePendingQueueCount');
@@ -6842,14 +6894,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       chips.forEach(chip => filterBar.appendChild(chip));
     }
 
-    // If currently selected filter became 0, fallback to 'all'
-    if (state.teacherRosterFilter && state.teacherRosterFilter !== 'all') {
-      if (getChipCount(state.teacherRosterFilter) === 0) {
-        state.teacherRosterFilter = 'all';
-      }
-    }
-
-    // Active Filter State Handling & Zero-Count De-emphasis
+    // Active Filter State Handling — keep selected filter even when count is 0 (do not silently reset to 'all')
     const activeFilter = state.teacherRosterFilter || 'all';
     document.querySelectorAll('.teacher-filter-chip').forEach(chip => {
       const filterType = chip.getAttribute('data-filter');
@@ -6858,12 +6903,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       const isZero = (count === 0 && filterType !== 'all');
       chip.classList.toggle('filter-zero', isZero);
 
-      // Only highlight if active AND has students (or 'all' when no specific category is selected)
-      const isActive = (filterType === activeFilter) && (!isZero || filterType === 'all');
+      const isActive = (filterType === activeFilter);
       chip.classList.toggle('active', isActive);
 
       chip.onclick = () => {
-        if (isZero) return;
         state.teacherRosterFilter = filterType;
         renderTeacherRoster(students, meals);
       };
@@ -6891,10 +6934,17 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       tbody.innerHTML = `
         <tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);">
           <div style="font-size:1.5rem; margin-bottom:0.35rem;"><i class="fa-solid fa-filter"></i></div>
-          <p style="font-weight:700; margin:0 0 0.2rem 0; color:var(--text-primary);">No students match "${activeFilter.toUpperCase()}" filter</p>
-          <p style="font-size:0.8rem; margin:0;">Click "All Students" to see the full classroom roster.</p>
+          <p style="font-weight:700; margin:0 0 0.25rem 0; color:var(--text-primary);">No students match this filter</p>
+          <button type="button" class="btn-action-outline" id="btnResetRosterFilter" style="margin-top:0.5rem; font-size:0.8rem; padding:0.35rem 0.75rem;">Show all students</button>
         </td></tr>
       `;
+      const resetBtn = document.getElementById('btnResetRosterFilter');
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          state.teacherRosterFilter = 'all';
+          renderTeacherRoster(students, meals);
+        };
+      }
       return;
     }
 
@@ -6904,7 +6954,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       const initials = (s.name || 'S').trim().split(/\s+/).map(n => n.charAt(0)).filter(Boolean).join('').substring(0, 2).toUpperCase() || 'S';
 
       let mealSummaryHTML = `<span style="color:var(--text-muted); font-size:0.825rem;">No meal recorded</span>`;
-      let statusBadgeHTML = `<span class="badge-status-neutral"><i class="fa-regular fa-circle"></i> Not Packed</span>`;
+      let statusBadgeHTML = `<span class="badge-status-neutral"><i class="fa-regular fa-circle"></i> No meal logged</span>`;
       let pct = null;
 
       const isActionable = meal && (meal.status === 'PRE_MEAL_UPLOADED' || meal.status === 'PENDING_LEFTOVER_ANALYSIS');
@@ -7453,7 +7503,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       statusBanner = `
         <div style="margin-top:0.75rem; background:rgba(244, 63, 94, 0.07); padding:0.55rem 0.75rem; border-radius:var(--r-sm); border:1px solid rgba(244, 63, 94, 0.18);">
           <div style="font-size:0.75rem; font-weight:700; color:var(--accent-rose); margin-bottom:0.35rem; display:flex; align-items:center; gap:0.35rem;">
-            <i class="fa-solid fa-triangle-exclamation"></i> Deficits Detected:
+            <i class="fa-solid fa-triangle-exclamation"></i> Remaining to target:
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
             ${deficitPills}
@@ -7597,7 +7647,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     const submitBtn = modal.querySelector('button[type="submit"]');
     if (submitBtn) {
-      submitBtn.innerHTML = `<i class="fa-solid fa-check"></i> Save ${rangeInput ? rangeInput.value : pctVal}% Clearance Record`;
+      submitBtn.innerHTML = `<i class="fa-solid fa-check"></i> Save ${rangeInput ? rangeInput.value : pctVal}% eaten`;
     }
 
     const dispName = studentName || "Student";
@@ -7669,7 +7719,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       if (file) {
         submitBtn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Analyze Leftovers with Gemini AI`;
       } else {
-        submitBtn.innerHTML = `<i class="fa-solid fa-check"></i> Save ${pct}% Clearance Record`;
+        submitBtn.innerHTML = `<i class="fa-solid fa-check"></i> Save ${pct}% eaten`;
       }
     }
 
@@ -8118,7 +8168,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const lastUpdatedElem = document.getElementById('teacherReportLastUpdated');
         if (lastUpdatedElem) {
           const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          lastUpdatedElem.textContent = `• Updated: ${nowStr}`;
+          lastUpdatedElem.textContent = `Updated: ${nowStr}`;
         }
 
         const classCodeElem = document.getElementById('teacherReportsClassCode');
@@ -8154,15 +8204,22 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         const penIcon = document.getElementById('teacherRepSummaryPendingIcon');
         const penCard = document.getElementById('teacherRepSummaryPendingCard');
         if (penSub) {
-          if (pendingToday === 0) {
-            penSub.innerHTML = `<span class="kpi-sub-pill verified"><i class="fa-solid fa-circle-check"></i> All Cleared</span>`;
+          if (reviewedToday === 0 && pendingToday === 0) {
+            penSub.innerHTML = `<span class="kpi-sub-pill">No meals logged</span>`;
+            if (penIcon) {
+              penIcon.className = 'teacher-kpi-icon';
+              penIcon.innerHTML = '<i class="fa-regular fa-calendar"></i>';
+            }
+            if (penCard) penCard.className = 'teacher-kpi-card';
+          } else if (pendingToday === 0) {
+            penSub.innerHTML = `<span class="kpi-sub-pill verified"><i class="fa-solid fa-circle-check"></i> Reviewed</span>`;
             if (penIcon) {
               penIcon.className = 'teacher-kpi-icon icon-green';
               penIcon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
             }
             if (penCard) penCard.className = 'teacher-kpi-card kpi-green';
           } else {
-            penSub.innerHTML = `<span class="kpi-sub-pill pending"><i class="fa-solid fa-clock"></i> Action needed (${pendingToday})</span>`;
+            penSub.innerHTML = `<span class="kpi-sub-pill pending"><i class="fa-solid fa-clock"></i> Awaiting review (${pendingToday})</span>`;
             if (penIcon) {
               penIcon.className = 'teacher-kpi-icon icon-amber';
               penIcon.innerHTML = '<i class="fa-solid fa-clock"></i>';
@@ -8612,7 +8669,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
               return `
             <div class="radar-spectrum-box">
               <div class="radar-spectrum-header">
-                <span><i class="fa-solid fa-layer-group" style="color:var(--text-muted);"></i> Food Category Intake Spectrum</span>
+                <span><i class="fa-solid fa-layer-group" style="color:var(--text-muted);"></i> Average portion eaten by food group</span>
                 <span style="font-size:0.7rem; color:var(--text-muted); font-weight:500;">${allItems.length > 0 ? `From ${allItems.length} logged items` : 'Waiting for verified meals'}</span>
               </div>
               ${renderRow('🍚 Staples &amp; Grains', staplesAvg, 1)}
@@ -8624,15 +8681,15 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
             <!-- Trends Callout -->
             <div class="radar-trends-grid">
               <div class="radar-trend-card">
-                <span class="radar-trend-label"><i class="fa-solid fa-star" style="color:var(--text-muted);"></i> Most Loved Dish</span>
-                <span class="radar-trend-val">${topFood}</span>
-                <span class="radar-trend-sub">Highest clearance rate across student lunchboxes</span>
+                <span class="radar-trend-label"><i class="fa-solid fa-star" style="color:var(--text-muted);"></i> Highest-rated food</span>
+                <span class="radar-trend-val">${classMeals.length >= 2 ? topFood : 'More meals needed'}</span>
+                <span class="radar-trend-sub">${classMeals.length >= 2 ? `Based on ${allItems.length} logged items` : 'Log at least 2 meals to compare foods'}</span>
               </div>
 
               <div class="radar-trend-card">
-                <span class="radar-trend-label"><i class="fa-solid fa-lightbulb" style="color:var(--text-muted);"></i> Teacher Action Tip</span>
-                <span class="radar-trend-val" style="font-size:0.78rem; font-weight:600; white-space:normal;">Encourage veggie intake before sweet items</span>
-                <span class="radar-trend-sub">Improves micronutrient compliance by up to 35%</span>
+                <span class="radar-trend-label"><i class="fa-solid fa-lightbulb" style="color:var(--text-muted);"></i> Teacher tip</span>
+                <span class="radar-trend-val" style="font-size:0.78rem; font-weight:600; white-space:normal;">Encourage vegetables earlier in the meal</span>
+                <span class="radar-trend-sub">Helpful when students leave greens behind</span>
               </div>
             </div>
           `;
@@ -9982,7 +10039,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         if (refreshed) state.selectedChild = refreshed;
         await loadDashboardData(state.selectedChild || child, lbProfile);
         setButtonLoading(btnRefreshDash, false);
-        showToast("Parent dashboard synced with live teacher evaluation!");
+        showToast("Updated");
       };
     }
 
@@ -10026,6 +10083,8 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     } catch(e) {
       console.error("Failed to load meals:", e);
     }
+    state.meals = Array.isArray(meals) ? meals : [];
+    state.reports = Array.isArray(reports) ? reports : [];
 
     let insightsData = null;
     try {
@@ -10043,6 +10102,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     try { updateRecentScanHistory(meals); } catch(e) { console.error("Error in updateRecentScanHistory:", e); }
     try { updateLeftoverHistory(meals, reports, insightsData); } catch(e) { console.error("Error in updateLeftoverHistory:", e); }
     try { updateAiInsights(insightsData, child, meals, targets); } catch(e) { console.error("Error in updateAiInsights:", e); }
+    try { updateAiChildContextBadge(); } catch(e) { console.error("Error in updateAiChildContextBadge:", e); }
   }
 
   function updateSummaryCards(reports, meals, targets, child) {
@@ -10163,12 +10223,12 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       if (heroMealCompletion) heroMealCompletion.textContent = `${completionPct}% Meal Completion`;
       if (heroCompletionBar) heroCompletionBar.style.width = `${completionPct}%`;
 
-      // Dual Timestamps: Packed & Uploaded (Parent) vs Teacher Clearance Audit (Teacher)
+      // Dual Timestamps: Packed & Uploaded (Parent) vs Teacher Review (no hardcoded fake times)
       const uploadTs = todayMeal.created_at || todayMeal.createdAt || todayMeal.uploadedAt;
-      const formattedUploadTime = formatMealTime(uploadTs, 'Morning (Pre-meal)');
+      const formattedUploadTime = formatMealTime(uploadTs, 'Time not recorded');
 
-      const teacherAuditTs = todayMeal.teacherVerifiedAt || todayMeal.teacher_verified_at || todayMeal.verifiedAt;
-      const formattedAuditTime = formatMealTime(teacherAuditTs, '01:25 PM');
+      const teacherAuditTs = todayMeal.teacherVerifiedAt || todayMeal.teacher_verified_at || todayMeal.verifiedAt || todayMeal.updatedAt;
+      const formattedAuditTime = formatMealTime(teacherAuditTs, 'Time not recorded');
 
       const heroParentUploadTime = document.getElementById('heroParentUploadTime');
       const heroParentUploadWrap = document.getElementById('heroParentUploadWrap');
@@ -10186,10 +10246,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         heroTeacherVerifyWrap.style.display = 'inline-flex';
         if (isVerified) {
           heroTeacherVerifyWrap.className = 'hero-time-chip is-verified';
-          heroTeacherVerifyTime.textContent = `${formattedAuditTime} • Verified`;
+          heroTeacherVerifyTime.textContent = `${formattedAuditTime} · Verified`;
         } else {
           heroTeacherVerifyWrap.className = 'hero-time-chip is-pending';
-          heroTeacherVerifyTime.textContent = 'Pending Review (~01:00 PM)';
+          heroTeacherVerifyTime.textContent = 'Awaiting review';
         }
       }
 
@@ -10250,6 +10310,17 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const startDateISO = getLocalISOForDate(startPeriodDate);
     const endDateISO = getLocalISOForDate(endPeriodDate);
 
+    const fmtShort = (d) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const expectedSchoolDays = isMonthly ? 20 : 5;
+    const snapTitleEl = document.getElementById('weeklyProgressTitle') || document.querySelector('.weekly-progress-title');
+    if (snapTitleEl) {
+      snapTitleEl.innerHTML = `<i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> ${isMonthly ? 'Monthly progress summary' : 'Weekly progress summary'}`;
+    }
+    const snapSubEl = document.getElementById('weeklyProgressSubtitle') || document.querySelector('.weekly-progress-subtitle');
+    if (snapSubEl) {
+      snapSubEl.textContent = `${fmtShort(startPeriodDate)} – ${fmtShort(endPeriodDate)} · ${dayCount}-day window (${expectedSchoolDays} school days expected) · Consumed averages`;
+    }
+
     // Filter meals STRICTLY to those logged within the active period window
     const periodMeals = validMeals.filter(m => {
       const raw = m.mealDate || m.created_at || m.createdAt || '';
@@ -10287,22 +10358,37 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         (m.overallConsumptionPercentage !== null && m.overallConsumptionPercentage > 0)
       ).length;
 
-      let periodProtSum = 0;
-      let periodCalSum = 0;
+      let periodProtEatenSum = 0;
+      let periodProtPackedSum = 0;
+      let periodCalEatenSum = 0;
+      let periodCalPackedSum = 0;
       let mealsWithNutrients = 0;
 
       periodMeals.forEach(m => {
         if (m.foodItems && m.foodItems.length > 0) {
-          mealsWithNutrients++;
+          let mProt = 0;
+          let mCal = 0;
           m.foodItems.forEach(f => {
-            periodProtSum += (parseFloat(f.proteinG) || 0);
-            periodCalSum += (parseFloat(f.calories) || 0);
+            mProt += (parseFloat(f.proteinG) || 0);
+            mCal += (parseFloat(f.calories) || 0);
           });
+          if (mProt > 0 || mCal > 0) {
+            mealsWithNutrients++;
+            const eatenPct = (m.overallConsumptionPercentage !== null && m.overallConsumptionPercentage !== undefined)
+              ? Math.max(0, Math.min(100, Number(m.overallConsumptionPercentage)))
+              : (m.status === 'FULLY_CONSUMED' ? 100 : (m.status === 'PARTIALLY_CONSUMED' ? 50 : 0));
+            periodProtPackedSum += mProt;
+            periodCalPackedSum += mCal;
+            periodProtEatenSum += mProt * (eatenPct / 100);
+            periodCalEatenSum += mCal * (eatenPct / 100);
+          }
         }
       });
 
-      const avgProtNum = mealsWithNutrients > 0 ? Math.round(periodProtSum / mealsWithNutrients) : 0;
-      const avgCalNum = mealsWithNutrients > 0 ? Math.round(periodCalSum / mealsWithNutrients) : 0;
+      const avgProtNum = mealsWithNutrients > 0 ? Math.round((periodProtEatenSum / mealsWithNutrients) * 10) / 10 : 0;
+      const avgProtPackedNum = mealsWithNutrients > 0 ? Math.round((periodProtPackedSum / mealsWithNutrients) * 10) / 10 : 0;
+      const avgCalNum = mealsWithNutrients > 0 ? Math.round(periodCalEatenSum / mealsWithNutrients) : 0;
+      const avgCalPackedNum = mealsWithNutrients > 0 ? Math.round(periodCalPackedSum / mealsWithNutrients) : 0;
 
       let scoreNum = null;
       // 1. Check reports for this period
@@ -10321,8 +10407,8 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       }
 
       if (snapLunchesLogged) snapLunchesLogged.textContent = `${loggedCount}/${maxTarget}`;
-      if (snapAvgProtein) snapAvgProtein.textContent = avgProtNum > 0 ? `${avgProtNum}g` : `—`;
-      if (snapAvgCalories) snapAvgCalories.textContent = avgCalNum > 0 ? `${avgCalNum} kcal` : `—`;
+      if (snapAvgProtein) snapAvgProtein.textContent = avgProtPackedNum > 0 ? `${avgProtNum} g eaten (${avgProtPackedNum} g packed)` : `—`;
+      if (snapAvgCalories) snapAvgCalories.textContent = avgCalPackedNum > 0 ? `${avgCalNum} kcal eaten (${avgCalPackedNum} kcal packed)` : `—`;
       if (snapTeacherReviews) snapTeacherReviews.textContent = `${Math.min(loggedCount, reviewedCount)}/${loggedCount}`;
       if (snapNutritionScore) snapNutritionScore.textContent = scoreNum !== null ? `${scoreNum}/100` : `—`;
     }
@@ -10353,6 +10439,10 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
 
     const isMonthly = state.chartFilter === 'monthly';
     const dayCount = isMonthly ? 30 : 7;
+    const snapCardTitle = document.querySelector('#parentWeeklySnapshotCard h3, .snapshot-title');
+    if (snapCardTitle) {
+      snapCardTitle.innerHTML = `<i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> ${isMonthly ? 'Monthly progress summary (30 days)' : 'Weekly progress summary (7 days)'}`;
+    }
     const offset = state.chartPeriodOffset || 0;
     const shiftDays = offset * dayCount;
 
@@ -11289,6 +11379,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     } catch(e) {
       console.error("Failed to load meals in loadParentReports:", e);
     }
+    state.meals = Array.isArray(meals) ? meals : [];
 
     let reports = [];
     try {
@@ -11299,6 +11390,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     } catch(e) {
       console.error("Failed to load reports in loadParentReports:", e);
     }
+    state.reports = Array.isArray(reports) ? reports : [];
 
     let insightsData = null;
     try {
@@ -11353,29 +11445,29 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       }
     }
 
-    // Populate Timestamps & Audit Status (Packed by Parent vs Teacher Clearance Audit)
+    // Populate Timestamps & Review Status (uses same timestamp source as dashboard and teacher report — no fake 01:25 PM fallback)
     const uploadRaw = meal.created_at || meal.createdAt || meal.uploadedAt;
     const isTeacherVerified = (meal.status === 'FULLY_CONSUMED' || meal.status === 'PARTIALLY_CONSUMED' || (meal.overallConsumptionPercentage !== null && meal.overallConsumptionPercentage > 0));
-    const auditRaw = meal.teacherVerifiedAt || meal.teacher_verified_at || meal.verifiedAt;
+    const auditRaw = meal.teacherVerifiedAt || meal.teacher_verified_at || meal.verifiedAt || meal.updatedAt;
 
     const elUploadTs = document.getElementById('detailUploadTimestamp');
     if (elUploadTs) {
-      elUploadTs.textContent = formatMealDateTime(uploadRaw, meal.mealDate ? `${formatDateDDMMYYYY(meal.mealDate)} • Pre-meal` : 'Morning (Pre-meal)');
+      elUploadTs.textContent = formatMealDateTime(uploadRaw, meal.mealDate ? `${formatDateDDMMYYYY(meal.mealDate)} · Pre-meal` : 'Time not recorded');
     }
 
     const elAuditTs = document.getElementById('detailTeacherAuditTimestamp');
     const elAuditIcon = document.getElementById('detailTeacherAuditIcon');
     if (elAuditTs) {
       if (isTeacherVerified) {
-        const auditTimeStr = formatMealDateTime(auditRaw, meal.mealDate ? `${formatDateDDMMYYYY(meal.mealDate)} at 01:25 PM` : '01:25 PM');
-        elAuditTs.innerHTML = `${auditTimeStr} <span style="display:inline-block; margin-left:0.35rem; font-size:0.72rem; font-weight:700; color:var(--accent-green); background:rgba(16,185,129,0.1); padding:0.15rem 0.45rem; border-radius:999px;">• Verified</span>`;
+        const auditTimeStr = formatMealDateTime(auditRaw, meal.mealDate ? `${formatDateDDMMYYYY(meal.mealDate)} · Time not recorded` : 'Time not recorded');
+        elAuditTs.innerHTML = `${auditTimeStr} <span style="display:inline-block; margin-left:0.35rem; font-size:0.72rem; font-weight:700; color:var(--accent-green); background:rgba(16,185,129,0.1); padding:0.15rem 0.45rem; border-radius:999px;">Verified</span>`;
         if (elAuditIcon) {
           elAuditIcon.style.background = 'rgba(16,185,129,0.12)';
           elAuditIcon.style.color = 'var(--accent-green)';
           elAuditIcon.innerHTML = '<i class="fa-solid fa-clipboard-check"></i>';
         }
       } else {
-        elAuditTs.innerHTML = `<span style="color:var(--accent-amber); font-weight:600;">Pending Review <span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal;">(Awaiting lunchtime audit)</span></span>`;
+        elAuditTs.innerHTML = `<span style="color:var(--accent-amber); font-weight:600;">Awaiting review</span>`;
         if (elAuditIcon) {
           elAuditIcon.style.background = 'rgba(245,158,11,0.12)';
           elAuditIcon.style.color = 'var(--accent-amber)';
@@ -11655,27 +11747,33 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
     const strengths = [];
     const attentions = [];
     
-    // 1. Protein analysis from actual meals
+    // 1. Protein analysis from actual CONSUMED amounts (not packed totals)
     let totalProtConsumed = 0;
+    let totalProtPacked = 0;
     let mealsWithProt = 0;
     validMeals.forEach(m => {
       const items = m.foodItems || [];
-      const p = items.reduce((acc, f) => acc + (parseFloat(f.proteinG) || 0), 0);
-      if (p > 0) {
-        totalProtConsumed += p;
+      const packedP = items.reduce((acc, f) => acc + (parseFloat(f.proteinG) || 0), 0);
+      if (packedP > 0) {
+        const eatenPct = (m.overallConsumptionPercentage !== null && m.overallConsumptionPercentage !== undefined)
+          ? Math.max(0, Math.min(100, Number(m.overallConsumptionPercentage)))
+          : (m.status === 'FULLY_CONSUMED' ? 100 : (m.status === 'PARTIALLY_CONSUMED' ? 50 : 0));
+        totalProtPacked += packedP;
+        totalProtConsumed += packedP * (eatenPct / 100);
         mealsWithProt++;
       }
     });
-    const avgProt = mealsWithProt > 0 ? Math.round(totalProtConsumed / mealsWithProt) : 0;
+    const avgProt = mealsWithProt > 0 ? Math.round((totalProtConsumed / mealsWithProt) * 10) / 10 : 0;
+    const avgProtPacked = mealsWithProt > 0 ? Math.round((totalProtPacked / mealsWithProt) * 10) / 10 : 0;
 
     if (avgProt >= targetProt * 0.85 && targetProt > 0) {
       if (validMeals.length >= 3) {
-        strengths.push(`Protein target consistently achieved (~${avgProt}g / ${targetProt}g across ${validMeals.length} meals)`);
+        strengths.push(`Protein target met (~${avgProt} g eaten of ~${avgProtPacked} g packed vs ${targetProt} g goal across ${validMeals.length} meals)`);
       } else {
-        strengths.push(`Protein target met in logged ${validMeals.length === 1 ? 'meal' : `${validMeals.length} meals`} (~${avgProt}g / ${targetProt}g) — log 3+ meals to confirm trends`);
+        strengths.push(`Protein target met in logged ${validMeals.length === 1 ? 'meal' : `${validMeals.length} meals`} (~${avgProt} g eaten of ~${avgProtPacked} g packed vs ${targetProt} g goal) — log 3+ meals to confirm trends`);
       }
-    } else if (avgProt > 0 && targetProt > 0 && avgProt < targetProt * 0.75) {
-      attentions.push(`Average protein (~${avgProt}g) is below the ${targetProt}g lunchtime target`);
+    } else if (avgProt > 0 && targetProt > 0 && avgProt < targetProt * 0.85) {
+      attentions.push(`Consumed protein (~${avgProt} g eaten of ~${avgProtPacked} g packed) is below the ${targetProt} g lunch target`);
     }
 
     // 2. Meal completion rate
@@ -11808,35 +11906,31 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       }
     }
 
-    // 2. Supabase Authentication Engine
+    // 2. Authentication Client (not probed remotely)
     try {
-      if (supabase && supabase.auth) {
-        if (elAuth) {
-          elAuth.innerHTML = `<span class="pulse-dot online"></span> ONLINE`;
-          elAuth.className = "badge-status badge-full";
+      if (elAuth) {
+        if (supabase && supabase.auth) {
+          elAuth.innerHTML = `<span class="badge-status">Client ready (not probed)</span>`;
+          elAuth.className = "badge-status";
+        } else {
+          elAuth.innerHTML = `<span class="pulse-dot offline"></span> UNAVAILABLE`;
+          elAuth.className = "badge-status badge-missed";
         }
       }
     } catch(e) {
       if (elAuth) {
-        elAuth.innerHTML = `<span class="pulse-dot offline"></span> DOWN`;
+        elAuth.innerHTML = `<span class="pulse-dot offline"></span> ERROR`;
         elAuth.className = "badge-status badge-missed";
       }
     }
 
-    // 3. Google Gemini AI Vision & Nutrition Engine
-    try {
-      if (elMeal) {
-        elMeal.innerHTML = `<span class="pulse-dot online"></span> ONLINE`;
-        elMeal.className = "badge-status badge-full";
-      }
-    } catch(e) {
-      if (elMeal) {
-        elMeal.innerHTML = `<span class="pulse-dot offline"></span> DOWN`;
-        elMeal.className = "badge-status badge-missed";
-      }
+    // 3. AI Nutrition Assistant (not probed by diagnostics)
+    if (elMeal) {
+      elMeal.innerHTML = `Not checked`;
+      elMeal.className = "badge-status";
     }
 
-    // 4. School & Classroom Roster Service
+    // 4. School & Classroom Roster Service (live Supabase query)
     try {
       const { data, error } = await supabase.from('classes').select('id').limit(1);
       if (!error && data) {
@@ -11849,22 +11943,15 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       }
     } catch(e) {
       if (elSchool) {
-        elSchool.innerHTML = `<span class="pulse-dot offline"></span> DOWN`;
+        elSchool.innerHTML = `<span class="pulse-dot offline"></span> OFFLINE`;
         elSchool.className = "badge-status badge-missed";
       }
     }
 
-    // 5. Vercel Global Edge & Cloud CDN
-    try {
-      if (elEureka) {
-        elEureka.innerHTML = `<span class="pulse-dot online"></span> ONLINE`;
-        elEureka.className = "badge-status badge-full";
-      }
-    } catch(e) {
-      if (elEureka) {
-        elEureka.innerHTML = `<span class="pulse-dot offline"></span> DOWN`;
-        elEureka.className = "badge-status badge-missed";
-      }
+    // 5. Hosting / CDN (not probed by diagnostics)
+    if (elEureka) {
+      elEureka.innerHTML = `Not checked`;
+      elEureka.className = "badge-status";
     }
 
     const tsEl = document.getElementById('healthLastChecked');
@@ -11902,8 +11989,8 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
         await checkAllServicesHealth();
 
         btnRecheck.disabled = false;
-        btnRecheck.innerHTML = `<i class="fa-solid fa-arrows-rotate"></i> Re-run Diagnostics`;
-        showToast("Microservices health diagnostics re-evaluated!", "success");
+        btnRecheck.innerHTML = `<i class="fa-solid fa-arrows-rotate"></i> Check again`;
+        showToast("Status check finished", "info");
       });
     }
   }
@@ -12304,7 +12391,7 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
           <div class="preset-card-topbar">
             <div class="preset-badge-tag ${isAi ? 'ai' : 'custom'}">
               <i class="fa-solid ${isAi ? 'fa-wand-magic-sparkles' : 'fa-box-archive'}"></i>
-              <span>${isAi ? 'AI Calibrated' : 'Custom Lunchbox'}</span>
+              <span>${isAi ? 'Saved size' : 'Custom lunchbox'}</span>
             </div>
             ${isRecent ? `
               <span class="preset-badge-active">
@@ -13120,5 +13207,51 @@ MANDATORY RULES FOR 30-SECOND SCANNABILITY:
       btnConfirmCancel.addEventListener('click', handleCancel);
     });
   }
+
+  // Mobile Sidebar Drawer Toggle & Accessibility (Escape + Focus Return)
+  (function setupMobileSidebarDrawer() {
+    const toggleBtn = document.getElementById('btnMobileMenuToggle');
+    const closeBtn = document.getElementById('btnCloseMobileSidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const sidebar = document.getElementById('appSidebar');
+    if (!toggleBtn || !sidebar) return;
+
+    function setDrawerOpen(open) {
+      document.body.classList.toggle('mobile-sidebar-open', open);
+      toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && closeBtn) {
+        closeBtn.focus();
+      } else if (!open) {
+        toggleBtn.focus();
+      }
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      setDrawerOpen(!document.body.classList.contains('mobile-sidebar-open'));
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => setDrawerOpen(false));
+    }
+
+    if (backdrop) {
+      backdrop.addEventListener('click', () => setDrawerOpen(false));
+    }
+
+    sidebar.querySelectorAll('.nav-link-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (window.innerWidth <= 768) {
+          document.body.classList.remove('mobile-sidebar-open');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('mobile-sidebar-open')) {
+        setDrawerOpen(false);
+      }
+    });
+  })();
 
 });

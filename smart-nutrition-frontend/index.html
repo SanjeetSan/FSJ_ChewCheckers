@@ -84,7 +84,7 @@
         <div class="hero-feature-list" id="heroFeatureList">
           <div class="hero-feature-item">
             <span class="hero-feature-dot dot-mint"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
-            <span>Instant AI lunchbox analysis</span>
+            <span>AI-assisted lunch estimates</span>
           </div>
           <div class="hero-feature-item">
             <span class="hero-feature-dot dot-amber"><i class="fa-solid fa-chart-simple"></i></span>
@@ -92,7 +92,7 @@
           </div>
           <div class="hero-feature-item">
             <span class="hero-feature-dot dot-cyan"><i class="fa-solid fa-comment-dots"></i></span>
-            <span>Direct parent–teacher sync</span>
+            <span>Message your child's teacher</span>
           </div>
         </div>
       </div>
@@ -186,13 +186,13 @@
             <div class="auth-helper-row" id="loginHelperRow">
               <label class="auth-remember-label">
                 <input type="checkbox" id="authRememberMe">
-                <span>Remember me</span>
+                <span>Remember my email</span>
               </label>
-              <button type="button" class="btn-forgot-pwd-link" id="btnForgotPassword">Forgot password?</button>
+              <button type="button" class="btn-forgot-pwd-link" id="btnForgotPassword">Get sign-in help</button>
             </div>
 
             <button type="submit" class="btn-submit-primary auth-submit-btn" id="btnSubmitAuth">
-              Log in
+              Sign in
             </button>
           </form>
 
@@ -274,10 +274,16 @@
   <div id="appScreen">
     
     <!-- LEFT SIDEBAR NAVIGATION (Change 8: Section Separation) -->
-    <aside class="sidebar">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+    <aside class="sidebar" id="appSidebar" aria-label="Main navigation">
       <div class="sidebar-header">
-        <div class="sidebar-logo-brand">
-          <i class="fa-solid fa-box-archive" style="color:var(--primary);"></i> Chew<span>Checkers</span>
+        <div class="sidebar-header-top">
+          <div class="sidebar-logo-brand">
+            <i class="fa-solid fa-box-archive" style="color:var(--primary);"></i> Chew<span>Checkers</span>
+          </div>
+          <button type="button" class="sidebar-close-btn" id="btnCloseMobileSidebar" aria-label="Close navigation menu">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
         <div class="sidebar-sub" id="sidebarSubRole">Parent Portal</div>
       </div>
@@ -343,13 +349,13 @@
         <div id="navGroupAdmin" class="nav-group-container hidden">
           <div class="sidebar-nav-label">MAIN</div>
           <button class="nav-link-btn active" data-pane="admin-users">
-            <i class="fa-solid fa-users-gear"></i> <span>User Accounts</span>
+            <i class="fa-solid fa-users-gear"></i> <span>User accounts</span>
           </button>
           <button class="nav-link-btn" data-pane="admin-holidays">
-            <i class="fa-solid fa-calendar-days"></i> <span>School Closures</span>
+            <i class="fa-solid fa-calendar-days"></i> <span>School calendar</span>
           </button>
           <button class="nav-link-btn" data-pane="admin-health">
-            <i class="fa-solid fa-server"></i> <span>Microservices Health</span>
+            <i class="fa-solid fa-server"></i> <span>Service status</span>
           </button>
         </div>
       </nav>
@@ -371,9 +377,14 @@
       
       <!-- TOPBAR HEADER (SINGLE APP SETTINGS ENTRYPOINT IN SIDEBAR ONLY) -->
       <header class="topbar-header">
-        <div>
-          <h2 style="font-size:1.15rem; font-weight:800;" id="paneTitle">Overview Dashboard</h2>
-          <span style="font-size:0.775rem; color:var(--text-muted);" id="paneSubtitle">Daily nutrition snapshot for your child</span>
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-toggle" id="btnMobileMenuToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="appSidebar">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="topbar-titles">
+            <h2 style="font-size:1.15rem; font-weight:800;" id="paneTitle">Today's lunch</h2>
+            <span style="font-size:0.775rem; color:var(--text-muted);" id="paneSubtitle">Daily nutrition snapshot for your child</span>
+          </div>
         </div>
 
         <div style="display:flex; align-items:center; gap:0.75rem;">
@@ -640,7 +651,7 @@
                     <i class="fa-solid fa-box-archive"></i> Packed: <strong id="heroParentUploadTime">Not logged today</strong>
                   </span>
                   <span class="hero-time-chip is-pending" id="heroTeacherVerifyWrap" title="When the teacher audited and cleared the meal">
-                    <i class="fa-solid fa-clipboard-check"></i> Teacher Audit: <strong id="heroTeacherVerifyTime">Awaiting Lunchbox</strong>
+                    <i class="fa-solid fa-clipboard-check"></i> Reviewed by teacher: <strong id="heroTeacherVerifyTime">Awaiting lunchbox</strong>
                   </span>
                   <span class="hero-last-updated" style="display:none;" id="heroLastUpdatedWrap">
                     Last Updated: <strong id="heroLastUpdatedTime">Not logged today</strong>
@@ -706,10 +717,10 @@
             <div class="card weekly-progress-card">
               <div class="weekly-progress-header">
                 <div>
-                  <h3 class="weekly-progress-title">
-                    <i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> Weekly Progress Snapshot
+                  <h3 class="weekly-progress-title" id="weeklyProgressTitle">
+                    <i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> Weekly progress summary
                   </h3>
-                  <span class="weekly-progress-subtitle">7-day summary of logged lunches, reviews, and nutrition scores</span>
+                  <span class="weekly-progress-subtitle" id="weeklyProgressSubtitle">7-day summary of consumed lunches, reviews, and scores</span>
                 </div>
                 <!-- Period & Filter controls -->
                 <div class="weekly-progress-controls">
@@ -1048,8 +1059,8 @@
                     <strong class="scanner-tech-val" id="scannerConfidenceVal">High Confidence (98%)</strong>
                   </div>
                   <div class="scanner-tech-info">
-                    <span class="scanner-sub-label">AI Processing Details</span>
-                    <strong class="scanner-tech-val">Gemini Vision Multi-Modal Analysis</strong>
+                    <span class="scanner-sub-label">Processing method</span>
+                    <strong class="scanner-tech-val">AI-assisted image estimate</strong>
                   </div>
                   <div class="scanner-tech-info">
                     <span class="scanner-sub-label">Volume Estimation Method</span>
@@ -1090,7 +1101,7 @@
           <!-- Top Section: 4 Actionable Analytics KPI Cards -->
           <div class="reports-kpi-grid">
             <div class="reports-kpi-card">
-              <span class="reports-kpi-label"><i class="fa-solid fa-chart-pie" style="color:var(--accent-green);"></i> Avg Plate Clearance</span>
+              <span class="reports-kpi-label"><i class="fa-solid fa-chart-pie" style="color:var(--accent-green);"></i> Average portion eaten</span>
               <div class="reports-kpi-val" id="parentRepPlateClearance" style="color:var(--accent-green);">—</div>
               <span class="reports-kpi-sub" id="parentRepAvgClearanceStatus">Waiting for first meal evaluation</span>
             </div>
@@ -1118,7 +1129,7 @@
           <details class="reports-protocol-card">
             <summary class="reports-protocol-summary">
               <span><i class="fa-solid fa-shield-halved" style="color:var(--primary);"></i> How School Verification Works</span>
-              <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;"><i class="fa-solid fa-chevron-down"></i> View 3-Step Protocol</span>
+              <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;"><i class="fa-solid fa-chevron-down"></i> How it works</span>
             </summary>
             <div class="reports-protocol-steps">
               <div class="reports-protocol-step-item">
@@ -1511,7 +1522,7 @@
               <div class="teacher-kpi-content">
                 <span class="teacher-kpi-label">Meals Logged</span>
                 <div class="teacher-kpi-value" id="teacherMetricSubmitted">0</div>
-                <small class="teacher-kpi-subtext">Submitted today</small>
+                <small class="teacher-kpi-subtext" id="teacherSubmittedSubtext">Selected date</small>
               </div>
               <div class="teacher-kpi-icon icon-blue">
                 <i class="fa-solid fa-utensils"></i>
@@ -1828,7 +1839,7 @@
                     <span style="width:28px; height:28px; border-radius:8px; background:rgba(99,102,241,0.08); color:var(--primary); border:1px solid rgba(99,102,241,0.2); display:inline-flex; align-items:center; justify-content:center; font-size:0.8rem;">
                       <i class="fa-solid fa-bell-concierge"></i>
                     </span>
-                    <span style="font-size:1.05rem; font-weight:800; color:var(--text-primary); font-family:'Outfit',sans-serif;">Student Meal Triage</span>
+                    <span style="font-size:1.05rem; font-weight:800; color:var(--text-primary); font-family:'Outfit',sans-serif;">Today's reviews</span>
                     <span id="teacherAttentionBadge" style="font-size:0.7rem; font-weight:600; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.05); color:var(--text-secondary); border:1px solid var(--border-subtle);">0 Flagged</span>
                   </div>
                   <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:2px;" id="teacherAttentionSubtitle">Real-time clearance verification and low consumption triage</div>
@@ -1858,7 +1869,7 @@
 
               <!-- Dynamic Triage Student List Container -->
               <div id="teacherActionStudentsList" class="triage-student-list">
-                <div style="font-size:0.85rem; color:var(--text-secondary); padding:1rem 0; text-align:center;">Checking real-time meal telemetry...</div>
+                <div style="font-size:0.85rem; color:var(--text-secondary); padding:1rem 0; text-align:center;">Checking meals...</div>
               </div>
             </div>
 
@@ -1870,13 +1881,13 @@
                     <span style="width:28px; height:28px; border-radius:8px; background:rgba(99,102,241,0.08); color:var(--primary); border:1px solid rgba(99,102,241,0.2); display:inline-flex; align-items:center; justify-content:center; font-size:0.8rem;">
                       <i class="fa-solid fa-chart-pie"></i>
                     </span>
-                    <span style="font-size:1.05rem; font-weight:800; color:var(--text-primary); font-family:'Outfit',sans-serif;">Nutrition Radar</span>
+                    <span style="font-size:1.05rem; font-weight:800; color:var(--text-primary); font-family:'Outfit',sans-serif;">Class summary</span>
                   </div>
                   <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:2px;">Plate clearance velocity, waste metrics &amp; category breakdown</div>
                 </div>
 
-                <span style="font-size:0.7rem; font-weight:600; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.04); color:var(--text-secondary); border:1px solid var(--border-subtle);">
-                  <i class="fa-solid fa-sparkles" style="color:var(--primary); font-size:0.65rem;"></i> AI Telemetry
+                  <span style="font-size:0.7rem; font-weight:600; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,0.04); color:var(--text-secondary); border:1px solid var(--border-subtle);">
+                  <i class="fa-solid fa-chart-simple" style="color:var(--primary); font-size:0.65rem;"></i> Verified records
                 </span>
               </div>
 
@@ -1964,7 +1975,7 @@
                     </th>
                     <th style="min-width:170px;">Food Items</th>
                     <th class="sortable-th" data-sort="calories" style="white-space:nowrap; cursor:pointer;" title="Click to sort by Calories">
-                      Calories (Eaten / Goal) <i class="fa-solid fa-sort sort-icon"></i>
+                      Eaten / packed <i class="fa-solid fa-sort sort-icon"></i>
                     </th>
                     <th class="sortable-th" data-sort="protein" style="white-space:nowrap; cursor:pointer;" title="Click to sort by Protein">
                       Protein <i class="fa-solid fa-sort sort-icon"></i>
@@ -2023,8 +2034,8 @@
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
               <div>
-                <h3 style="font-size:1.1rem;"><i class="fa-solid fa-users-gear" style="color:var(--primary)"></i> System Registered User Accounts</h3>
-                <small style="color:var(--text-muted);">Overview of registered school accounts across Parents, Teachers, and Administrators</small>
+                <h3 style="font-size:1.1rem;"><i class="fa-solid fa-users-gear" style="color:var(--primary)"></i> User accounts</h3>
+                <small style="color:var(--text-muted);" id="adminUsersCountSubtitle">Active directory accounts</small>
               </div>
               <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
                 <div class="admin-search-box">
@@ -2125,47 +2136,47 @@
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
               <div>
-                <h3 style="font-size:1.15rem; margin:0;"><i class="fa-solid fa-cloud-bolt" style="color:var(--primary)"></i> Cloud Services Health Diagnostics</h3>
-                <span id="healthLastChecked" style="font-size:0.775rem; color:var(--text-muted);">Last checked: just now</span>
+                <h3 style="font-size:1.15rem; margin:0;"><i class="fa-solid fa-cloud-bolt" style="color:var(--primary)"></i> Service status</h3>
+                <span id="healthLastChecked" style="font-size:0.775rem; color:var(--text-muted);">Not checked yet</span>
               </div>
-              <button class="btn-action-primary" id="btnRecheckHealth" style="padding:0.45rem 0.85rem; font-size:0.8rem;"><i class="fa-solid fa-arrows-rotate"></i> Re-run Diagnostics</button>
+              <button class="btn-action-primary" id="btnRecheckHealth" style="padding:0.45rem 0.85rem; font-size:0.8rem;"><i class="fa-solid fa-arrows-rotate"></i> Check again</button>
             </div>
             
             <div style="display:flex; flex-direction:column; gap:0.75rem;" id="health-check-container">
               <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1rem; background:var(--bg-page); border-radius:var(--r-md); border: 1px solid var(--border-subtle);">
                 <div>
-                  <strong>Supabase Cloud Database (PostgreSQL)</strong>
-                  <div style="font-size:0.75rem; color:var(--text-muted);">Primary high-availability transactional cloud database</div>
+                  <strong>Database (PostgreSQL)</strong>
+                  <div style="font-size:0.75rem; color:var(--text-muted);">Primary database connectivity check</div>
                 </div>
-                <span class="badge-status" id="health-gateway" style="background:var(--bg-page); border:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.75rem;"><i class="fa-solid fa-spinner fa-spin" style="margin-right:0.25rem;"></i> Checking...</span>
+                <span class="badge-status" id="health-gateway" style="background:var(--bg-page); border:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.75rem;">Not checked</span>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1rem; background:var(--bg-page); border-radius:var(--r-md); border: 1px solid var(--border-subtle);">
                 <div>
-                  <strong>Supabase Authentication Engine</strong>
-                  <div style="font-size:0.75rem; color:var(--text-muted);">Cloud JWT session & role-based access security</div>
+                  <strong>Authentication client</strong>
+                  <div style="font-size:0.75rem; color:var(--text-muted);">Checks local client initialization only (not remotely probed)</div>
                 </div>
-                <span class="badge-status" id="health-auth" style="background:var(--bg-page); border:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.75rem;"><i class="fa-solid fa-spinner fa-spin" style="margin-right:0.25rem;"></i> Checking...</span>
+                <span class="badge-status" id="health-auth" style="background:var(--bg-page); border:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.75rem;">Not checked</span>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1rem; background:var(--bg-page); border-radius:var(--r-md); border: 1px solid var(--border-subtle);">
                 <div>
-                  <strong>Google Gemini AI Vision & Nutrition Engine</strong>
-                  <div style="font-size:0.75rem; color:var(--text-muted);">Multimodal food recognition, calorie estimation & leftover tracking</div>
+                  <strong>AI Nutrition Assistant</strong>
+                  <div style="font-size:0.75rem; color:var(--text-muted);">External AI availability is not probed by this check</div>
                 </div>
-                <span class="badge-status" id="health-meal" style="background:var(--bg-page); border:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.75rem;"><i class="fa-solid fa-spinner fa-spin" style="margin-right:0.25rem;"></i> Checking...</span>
+                <span class="badge-status" id="health-meal" style="background:var(--bg-page); border:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.75rem;">Not checked</span>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1rem; background:var(--bg-page); border-radius:var(--r-md); border: 1px solid var(--border-subtle);">
                 <div>
-                  <strong>School & Classroom Roster Service</strong>
-                  <div style="font-size:0.75rem; color:var(--text-muted);">Live homeroom classes, student profiles & calendar closures</div>
+                  <strong>Classes &amp; Roster data</strong>
+                  <div style="font-size:0.75rem; color:var(--text-muted);">Live query against classroom records</div>
                 </div>
-                <span class="badge-status" id="health-school" style="background:var(--bg-page); border:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.75rem;"><i class="fa-solid fa-spinner fa-spin" style="margin-right:0.25rem;"></i> Checking...</span>
+                <span class="badge-status" id="health-school" style="background:var(--bg-page); border:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.75rem;">Not checked</span>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1rem; background:var(--bg-page); border-radius:var(--r-md); border: 1px solid var(--border-subtle);">
                 <div>
-                  <strong>Vercel Global Edge & Cloud CDN</strong>
-                  <div style="font-size:0.75rem; color:var(--text-muted);">High-speed global content delivery network</div>
+                  <strong>Hosting &amp; CDN</strong>
+                  <div style="font-size:0.75rem; color:var(--text-muted);">External edge availability is not probed by this check</div>
                 </div>
-                <span class="badge-status" id="health-eureka" style="background:var(--bg-page); border:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.75rem;"><i class="fa-solid fa-spinner fa-spin" style="margin-right:0.25rem;"></i> Checking...</span>
+                <span class="badge-status" id="health-eureka" style="background:var(--bg-page); border:1px solid var(--border-subtle); color:var(--text-muted); font-size:0.75rem;">Not checked</span>
               </div>
             </div>
           </div>
@@ -2263,8 +2274,8 @@
                   <strong class="settings-meta-val" id="settingsAccountUserId">-</strong>
                 </div>
                 <div class="settings-meta-item">
-                  <span class="settings-meta-label">Auth Security</span>
-                  <span class="settings-status-pill"><i class="fa-solid fa-circle-check"></i> Verified Active</span>
+                  <span class="settings-meta-label">Session status</span>
+                  <span class="settings-status-pill"><i class="fa-solid fa-circle-info"></i> Signed in</span>
                 </div>
               </div>
             </div>
@@ -2515,8 +2526,8 @@
                     <strong style="color:var(--text-primary); font-family:monospace;">v2.5.0 (Production)</strong>
                   </div>
                   <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem;">
-                    <span style="color:var(--text-secondary);"><i class="fa-solid fa-brain" style="color:var(--accent-teal); margin-right:0.35rem;"></i> AI Vision Engine</span>
-                    <span class="badge-status-consumed" style="font-size:0.7rem; font-weight:700;">Gemini Vision AI Engine Active</span>
+                    <span style="color:var(--text-secondary);"><i class="fa-solid fa-brain" style="color:var(--accent-teal); margin-right:0.35rem;"></i> AI meal estimator</span>
+                    <span class="badge-status" style="font-size:0.7rem; font-weight:600; color:var(--text-muted);">Availability not checked</span>
                   </div>
                 </div>
 
@@ -2534,7 +2545,7 @@
                 <div class="settings-section-header">
                   <div>
                     <h4 class="settings-section-title"><i class="fa-solid fa-bell-concierge" style="color:var(--accent-amber);"></i> <span id="alertsSectionHeading">Reminders &amp; Alerts</span></h4>
-                    <p class="settings-section-subtitle" id="alertsSectionSubheading">Configure automated schedule notifications, background synchronization, and local storage cache.</p>
+                    <p class="settings-section-subtitle" id="alertsSectionSubheading">Configure device reminders, auto-refresh, and local cache settings.</p>
                   </div>
                 </div>
 
@@ -2572,9 +2583,9 @@
                       <div class="settings-switch-text">
                         <div class="settings-switch-title">
                           <i class="fa-solid fa-clipboard-check" style="color:var(--accent-green); margin-right:0.35rem;"></i>
-                          Lunchbox Inspection Completed Alerts
+                          Meal review updates
                         </div>
-                        <div class="settings-switch-sub">Get notified immediately as soon as the teacher completes lunchbox inspection.</div>
+                        <div class="settings-switch-sub">Device preference for showing an update when a teacher reviews today's lunch.</div>
                       </div>
                       <label class="modern-toggle-switch">
                         <input type="checkbox" id="settingMealAuditAlert" checked>
@@ -2618,7 +2629,7 @@
                 <div id="teacherAlertsCard" style="display:none;">
                   <div class="settings-box-card" style="margin-bottom:1.25rem;">
                     <div style="font-size:0.8rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:0.85rem; display:flex; align-items:center; gap:0.45rem;">
-                      <i class="fa-solid fa-clock" style="color:var(--accent-amber);"></i> Classroom Audit Timers
+                      <i class="fa-solid fa-clock" style="color:var(--accent-amber);"></i> Review Reminders
                     </div>
 
                     <div class="settings-timer-row">
@@ -2628,8 +2639,8 @@
                           <span class="modern-toggle-slider"></span>
                         </label>
                         <div>
-                          <div style="font-size:0.85rem; font-weight:700; color:var(--text-primary);">Afternoon Leftover Audit Reminder</div>
-                          <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.3;">Prompts teachers to conduct post-meal leftover inspection before school dismissal.</div>
+                          <div style="font-size:0.85rem; font-weight:700; color:var(--text-primary);">Afternoon review reminder</div>
+                          <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.3;">Saved on this device to remind you to review lunchboxes before dismissal.</div>
                         </div>
                       </div>
                       <input type="time" id="settingAfternoonReminderTime" class="settings-time-input" value="13:30">
@@ -2638,7 +2649,7 @@
 
                   <div class="settings-box-card" style="margin-bottom:1.25rem;">
                     <div style="font-size:0.8rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:0.85rem; display:flex; align-items:center; gap:0.45rem;">
-                      <i class="fa-solid fa-bell" style="color:var(--primary);"></i> Inquiries &amp; Live Sync
+                      <i class="fa-solid fa-bell" style="color:var(--primary);"></i> Messages &amp; Auto-Refresh
                     </div>
 
                     <div class="settings-switch-row">
@@ -2654,8 +2665,8 @@
 
                     <div class="settings-switch-row" style="border-top:1px solid var(--border-subtle); padding-top:0.85rem; margin-top:0.85rem;">
                       <div class="settings-switch-text">
-                        <div class="settings-switch-title"><i class="fa-solid fa-bolt" style="color:var(--accent-teal); margin-right:0.35rem;"></i> Real-Time Live Sync (5s)</div>
-                        <div class="settings-switch-sub">Background polling to reflect attendance and meal audits across devices.</div>
+                        <div class="settings-switch-title"><i class="fa-solid fa-bolt" style="color:var(--accent-teal); margin-right:0.35rem;"></i> Refresh every 5 seconds</div>
+                        <div class="settings-switch-sub">Checks for updated attendance and meal reviews automatically while this tab is open.</div>
                       </div>
                       <label class="modern-toggle-switch">
                         <input type="checkbox" id="settingAutoRefresh" checked>
@@ -2810,8 +2821,9 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="childAllergiesInput">Food Allergies (optional)</label>
+          <label class="form-label" for="childAllergiesInput">Food allergies (optional)</label>
           <input type="text" id="childAllergiesInput" class="form-input" placeholder="e.g. peanuts, dairy">
+          <small style="color:var(--text-muted); font-size:0.75rem; margin-top:0.25rem; display:block;">Saved on this device only. Staff are not notified automatically yet.</small>
         </div>
 
         <div class="form-group">
@@ -2820,9 +2832,9 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="childSchoolInput">Classroom Code (optional — can connect later)</label>
-          <input type="text" id="childSchoolInput" class="form-input" placeholder="Enter classroom code (optional)">
-          <small style="color:var(--text-muted); display:block; margin-top:0.25rem;">Leave blank if you don't have a teacher code yet.</small>
+          <label class="form-label" for="childSchoolInput">Class code (optional — can connect later)</label>
+          <input type="text" id="childSchoolInput" class="form-input" placeholder="Enter class code (optional)">
+          <small style="color:var(--text-muted); display:block; margin-top:0.25rem;">Leave blank if you don't have a class code yet.</small>
         </div>
 
         <button type="submit" class="btn-submit-primary" style="margin-top:1rem;">Save Child Profile</button>
@@ -2984,7 +2996,7 @@
             <strong id="detailConsumedCarbs" style="display:block; font-size:0.95rem; margin-top:0.2rem; color:var(--accent-blue)">-- g</strong>
           </div>
           <div style="background:var(--bg-card); padding:0.6rem 0.4rem; border-radius:var(--r-md); border:1px solid var(--border-subtle);">
-            <span style="font-size:0.7rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Fibre</span>
+            <span style="font-size:0.7rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Fiber</span>
             <strong id="detailConsumedFib" style="display:block; font-size:0.95rem; margin-top:0.2rem; color:var(--accent-amber)">-- g</strong>
           </div>
         </div>
@@ -3037,7 +3049,7 @@
               <i class="fa-solid fa-cloud-arrow-up" style="font-size:1.6rem; color:var(--primary); margin-bottom:0.3rem; display:block;"></i>
               <strong style="font-size:0.825rem; color:var(--text-primary); display:block;">Optional: Click or drag leftover photo</strong>
               <small style="color:var(--text-muted); font-size:0.72rem; display:block; margin-top:2px;">Manual percentage entry works without a photo — AI verification is optional.</small>
-              <small style="color:var(--text-muted); font-size:0.725rem; display:block; margin-top:0.15rem;">Gemini AI will scan leftover foods and calculate exact intake</small>
+              <small style="color:var(--text-muted); font-size:0.725rem; display:block; margin-top:0.15rem;">Estimate the portion eaten from a photo — review before saving.</small>
             </div>
             <div id="teacherLeftoverPreviewWrap" style="display:none; position:relative;">
               <img id="teacherLeftoverPreviewImg" src="" alt="Leftover Preview" style="max-height:130px; border-radius:var(--r-md); margin:0 auto; object-fit:cover; display:block; border:1px solid var(--border-subtle);">
@@ -3065,7 +3077,7 @@
         </div>
 
         <button type="submit" class="btn-action-primary" id="btnSubmitTeacherLeftover" style="padding:0.7rem; width:100%; font-weight:700; display:flex; align-items:center; justify-content:center; gap:0.4rem; margin-top:0.25rem;">
-          <i class="fa-solid fa-check"></i> Save 75% Clearance Record
+          <i class="fa-solid fa-check"></i> Save 75% eaten
         </button>
       </form>
     </div>
@@ -3161,7 +3173,7 @@
       <!-- Consolidated Lunch Intake & Nutrition Target Status -->
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
         <h4 style="font-size:0.9rem; font-weight:700; margin:0; color:var(--text-primary); display:flex; align-items:center; gap:0.4rem;">
-          <i class="fa-solid fa-chart-column" style="color:var(--primary);"></i> Lunch Intake vs Daily Targets (<span id="profileIntakeDate">Today</span>)
+          <i class="fa-solid fa-chart-column" style="color:var(--primary);"></i> Lunch intake vs lunch targets (<span id="profileIntakeDate">Today</span>)
         </h4>
         <span id="profileConsumptionBadge" style="font-size:0.8rem; font-weight:700; color:var(--primary);"></span>
       </div>
@@ -3259,9 +3271,9 @@
         <div style="background:rgba(16, 185, 129, 0.08); border:1px solid rgba(16, 185, 129, 0.25); border-radius:var(--r-md); padding:0.65rem 0.85rem;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
             <span style="font-size:0.75rem; font-weight:800; color:#059669; text-transform:uppercase; letter-spacing:0.4px; display:flex; align-items:center; gap:5px;">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> AI Dimension Calibration Presets
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Choose a lunchbox size
             </span>
-            <span style="font-size:0.7rem; color:var(--text-muted);">Click to auto-calibrate</span>
+            <span style="font-size:0.7rem; color:var(--text-muted);">Tap a size to fill dimensions</span>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn-ai-dim-chip" data-name="Stainless Steel Tiffin with Katori" data-len="16.0" data-wid="12.0" data-hgt="4.0" style="padding:4px 8px; font-size:0.75rem; font-weight:700; border-radius:6px; border:1px solid rgba(16,185,129,0.3); background:var(--bg-card); color:var(--text-primary); cursor:pointer; display:inline-flex; align-items:center; gap:4px; transition:all 0.15s ease;">
@@ -3381,11 +3393,11 @@
           </div>
           <div class="form-group" style="grid-column: span 2;">
             <label class="form-label" for="editChildAllergies">
-              <i class="fa-solid fa-triangle-exclamation" style="color:var(--accent-amber); margin-right:4px;"></i> Food Allergies & Dietary Restrictions
+              <i class="fa-solid fa-triangle-exclamation" style="color:var(--accent-amber); margin-right:4px;"></i> Food allergies &amp; dietary notes
             </label>
             <input type="text" id="editChildAllergies" class="form-input" placeholder="e.g. Peanuts, Dairy, Gluten, Shellfish (or leave blank if none)">
             <small style="color:var(--text-muted); font-size:0.75rem; margin-top:0.25rem; display:block;">
-              Alerts the classroom teacher and cafeteria staff during meal reviews.
+              Saved on this device only. Staff are not notified automatically yet.
             </small>
           </div>
         </div>
